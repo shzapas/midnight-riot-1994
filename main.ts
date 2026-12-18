@@ -3,11 +3,11 @@ import {unlock,music,volume,tone} from './audio'
 const canvas=document.querySelector('canvas')!,c=canvas.getContext('2d')!,pink='#ff2868',blue='#51fff9',gold='#ffd263',black='#0c0921',names=['АКСЕЛЬ','ДЖЕЙ','НИКА','ШИП','ТЕНЬ','ТАНК','ЩИТ','ПРИЗРАК','РЕЗОНАНС']
 const images=Array.from({length:15},(_,i)=>{let a=new Image();a.src=(i<9?i:(i<12?'sky':'st')+i%3)+'.png';return a})
 let mode='menu',stage=new Stage(0),id=0,time=0,crt=false,back='menu',touch=navigator.maxTouchPoints>0
-let keys=new Set<string>(),pad=new Set<string>(),points=new Map<number,string>(),sx=0,sy=0
+let pending='',ttl=0;let keys=new Set<string>(),pad=new Set<string>(),points=new Map<number,string>(),sx=0,sy=0
 let held=(k:string)=>keys.has(k)||pad.has(k)||Array.from(points.values()).includes(k)
 const buttons:[number,number,string,string][]=[[825,444,'J','j'],[902,378,'K','k'],[735,476,'↑','l'],[902,484,'★',' '],[751,384,'»','shift'],[668,433,'B','b'],[820,331,'G','g']]
 function select(k:string){
- if(mode==='play'){if(k==='escape')mode='pause';return}
+ if(mode==='play'){if(k==='escape')mode='pause';else if(['j','k','l','g','shift',' '].includes(k)){pending=k;ttl=7}return}
  if(k==='escape'){mode=mode==='pause'?'play':mode==='settings'?back:'menu';return}
  if(mode==='pick'&&['arrowleft','arrowright','a','d'].includes(k))id=(id+(['a','arrowleft'].includes(k)?2:1))%3
  if(k==='s'&&['menu','pause'].includes(mode)){back=mode;mode='settings';return}
@@ -54,7 +54,7 @@ function tick(){
  let dir=(a:string,b:string)=>+(held(a)||held('arrow'+b))
  let old=stage.wave
  stage.step(sx||axis(0)||dir('d','right')-dir('a','left'),sy||axis(1)||dir('s','down')-dir('w','up'),held('b'))
- if(stage.hero.hp>0)for(let [,, ,k] of buttons.filter(b=>b[3]!=='b').reverse())if(held(k))stage.attack(({j:4,k:5,l:3,' ':15,shift:11,g:8} as any)[k]||4)
+ if(ttl>0)ttl--;if(stage.hero.hp>0)for(let [,, ,k] of buttons.filter(b=>b[3]!=='b').reverse())if(held(k)||ttl&&pending===k)stage.attack(({j:4,k:5,l:3,' ':15,shift:11,g:8} as any)[k]||4)
  if(old!==stage.wave)localStorage.riot=JSON.stringify({id:stage.hero.id,wave:stage.wave,score:stage.score})
  if(stage.state!=='fight'){mode=stage.state;localStorage.best=Math.max(stage.score,+(localStorage.best||0));if(mode==='won')localStorage.clearRiot='1'}
 }
@@ -79,18 +79,18 @@ function draw(){
  if(g.box===2){box(509,429,42,32,'white');txt('+',530,457,29,pink)}
  for(let a of [...g.enemies,h].sort((a,b)=>a.y-b.y)){
  c.fillStyle='#08051dba';c.beginPath();c.ellipse(a.x,a.y,58-a.z*.3,10,0,0,7);c.fill()
- sprite(a,a.id===8?1.38:a.id===5?1.15:1)
+ c.save();if(a.id===8&&g.intro>60)c.translate((g.intro-60)*5,0);sprite(a,a.id===8?1.38:a.id===5?1.15:1);c.restore()
  if(a!==h&&a.hp>0){let y=a.y-(a.id===8?225:170);txt(a.move===15?'⚠  !':names[a.id],a.x,y,15,a.move===15?gold:'white');box(a.x-32,y+4,64,5);box(a.x-32,y+4,64*a.hp/a.max,5,pink)}
  }
  for(let [x,y] of g.particles)box(x,y,9,4,gold)
- panel(22,18,330,75,pink);txt(names[h.id]+'   × '+g.lives,40,44,21,'white','left');txt(String(g.score).padStart(6,'0'),335,44,20,gold,'right')
+ panel(22,18,409,75,pink);c.drawImage(images[h.id],64,9,56,52,353,20,75,70);txt(names[h.id]+'   × '+g.lives,40,44,21,'white','left');txt(String(g.score).padStart(6,'0'),335,44,20,gold,'right')
  box(40,52,294*Math.max(0,h.hp)/h.max,16,pink);box(40,74,g.energy*2.94,9,blue)
  txt('Ⅱ',924,51,30)
  if(g.wave===3){let a=g.enemies[0];txt('РЕЗОНАНС',690,45);box(511,55,360,16);if(a)box(511,55,360*Math.max(0,a.hp)/340,16,gold)}
  else txt('01  /  '+campaign[0].toUpperCase(),700,51,19)
  if(g.combo>1)txt(g.combo+' HITS',120,155,40,gold)
  if(!g.enemies.length&&mode==='play')txt('ВПЕРЁД ➜',810,235,30,gold)
- if(g.intro){box(0,185,960,95,'#08051deb');txt(['00:01   /   ПРОСПЕКТ','00:14   /   ВОКЗАЛ','00:27   /   ГАРАЖИ','⚡  РЕЗОНАНС   /   94.0 FM'][g.wave],480,247,36,g.wave===3?pink:blue)}
+ if(g.intro){box(0,99,960,78,'#08051deb');txt(['00:01   /   ПРОСПЕКТ','00:14   /   ВОКЗАЛ','00:27   /   ГАРАЖИ','⚡  РЕЗОНАНС   /   94.0 FM'][g.wave],480,151,36,g.wave===3?pink:blue)}
  if(touch&&mode==='play'){circle(130,424,82,'#10173599');circle(130+sx*58,424+sy*58,33,'#befaffaa');for(let [x,y,l,k] of buttons){circle(x,y,36,held(k)?pink:'#101332bb');txt(l,x,y+9,26,blue)}}
  }
  c.restore()

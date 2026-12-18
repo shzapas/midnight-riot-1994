@@ -34,7 +34,7 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
    if m==13:lean=-18*t;y+=20*t
    X=x+lean;Y=y-18+(12*t if m==13 else 0)
    for i in [1,-1]:
-    a=x+i*15;b=73
+    a=x+i*[16,19,12,17,14,18,14,19,20][n];b=73
     if walk:a=x+i*q*(16 if m==1 else 21);b-=max(0,i*cos(f*pi/4))* (7 if m==1 else 15)
     if m in (3,7):b-=s*(14+i*4)
     if kick and i==1:a+=26*p;b-=47*p
@@ -46,6 +46,11 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
     rect(a-4,b+2,14,1,white);rect(a,b-2,4,2,color)
    def arm(i):
     u=X+i*(r-2);v=Y+3;e=u+i*5;g=v+12;h=u+10;k=v+4+q
+    if m==0:
+     if n in (1,4,7):h+=8*i;k+=6*i;g-=3
+     if n==2:h+=5*i;k-=4*i;g-=4
+     if n in (5,8):h+=5*i;k+=12
+     if n==6:k-=7
     if walk:h+=i*q*10;k+=10
     if m in (4,6,8,9,15) and (i==(-1 if m==4 else 1) or m>=8):
      h+=(X+40-h)*p;k-=p*(5+i*3+(14 if m==15 else 0));e+=(X+19-e)*p;g-=12*p
@@ -57,6 +62,9 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
     rect(u-3,v-3,6,1,white)
     poly(color,h-5,k,h-3,k-5,h+3,k-5,h+5,k,h+2,k+4,h-4,k+4)
     rect(h-2,k-4,5,2,white)
+   if n==8:
+    poly('#8c1444',X-10,Y-4,x-26,y+25+q*3,x-12,y+20,x-5,y+24,x+6,y-2)
+    poly(pink,X-11,Y-4,x-24,y+22,x-15,y+16,X,Y)
    arm(1)
    poly(color,X-r,Y,X,Y-3,X+r,Y,X+r+2,Y+7,x+6,y,x-7,y,X-r-2,Y+6)
    poly(dark,X-3,Y-2,X+3,Y+3,X+6,Y,x+5,y,x-3,y)
@@ -69,6 +77,8 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
    rect(a-5,b,6,1,white)
    rect(a+1,b+5,5,1,ink)
    if n>=4:rect(a-2,b+8,9,4,dark);rect(a,b+6,6,1,color)
+   if n==2:rect(x-6,y-5,11,3,skin)
+   if n==1:poly(color,x-6,y-2,x-21,y+6+q*3,x-14,y+7+q*3,x,y)
    if n==8:rect(a-5,b+5,13,2,pink)
    arm(-1)
    sheet.paste(im.resize((192,160),0),(192*f,160*m))
@@ -103,6 +113,22 @@ for n,c in enumerate([pink,cyan,'#ff6926']):
   for y in [91,124]:rect(x,y,w,2,col)
   d.text((x+w//2,108),label,col,ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',26),anchor='mm')
   rect(x,174,w,3,col)
+ if n==1:
+  for x in range(0,640,48):
+   poly(ink,x,64,x+5,64,x+49,100,x+44,100)
+   poly(ink,x+44,64,x+49,64,x+5,100,x,100)
+  for y in [62,97]:
+   rect(156,y,245,6,ink);rect(156,y,245,1,cyan)
+  for x in [169,385]:rect(x,100,10,90,ink)
+ if n==2:
+  for x in [211,362]:
+   for i in range(7):
+    y=16+i*25
+    poly(ink,x,y,x+27,y+25,x+24,y+25,x-3,y)
+    poly(ink,x+24,y,x-3,y+25,x,y+25,x+27,y)
+    rect(x-3,y,30,3,ink)
+    rect(x,y,3,2,pink)
+   rect(x+10,1,2,16,ink);rect(x+9,1,4,3,pink)
  for x in [186,374]:
   rect(x,69,4,124,ink);rect(x-9,68,23,4,white)
   for y in range(3):d.line((x,75+y,x-202,23+y),ink)

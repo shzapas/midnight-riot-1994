@@ -12,7 +12,9 @@ export class Actor{
 }
 export class Player extends Actor{
  charges=0;swing=0
- path=0
+ path=0;mastery=0
+ get impulse(){return this.level>=2&&this.path===3}
+ get cost(){return this.impulse&&this.level>=4?40:50}
  get fury(){return this.path===1&&this.level>=2}
  get guard(){return this.path===2&&this.level>=2}
  energy=50;lives=3;combo=0;timer=0;counter=0;points=0;hits=0;shield=0;down=0;revive=0;rescues=0;supers=0;grabs=0
@@ -50,7 +52,7 @@ export class Stage{
  if(h.lock&&!(h.move===4&&m===5&&h.age>=6||h.move===11&&m===4&&h.age>7||h.move===7&&m===4&&h.age>8))return
  if(h.move===11&&m===4)h.counter=12
  if(h.level>=3&&m===5&&h.air&&h.energy>=15){h.energy-=15;h.counter=18;h.push=h.face*10}
- if(m===15){if(h.energy<50)return;h.energy-=50;h.supers++}
+ if(m===15){if(h.energy<h.cost)return;h.energy-=h.cost;h.supers++;if(h.impulse&&h.mastery===1)h.energy+=10}
  if(m===3){if(!h.air){h.air=38;tone(580);h.act(3)}return}
  if(m===11){h.push=h.face*(h.id===2||h.id===9?18:13);h.act(11,17);return}
  if(m===8&&!team&&!h.air){
@@ -94,7 +96,9 @@ export class Stage{
  }
  if(team){e.hp-=25;this.flash=m===8?"ДВОЙНОЙ БРОСОК":"ДУЭТ";this.flashTime=55}
  if(powered){e.hp-=24;this.spark(e)}
- if(finish)e.hp-=45
+ if(h.fury&&h.mastery===1&&m===4)e.hp-=6
+ if(h.guard&&h.mastery===2&&h.counter>0)e.hp-=22
+ if(finish)e.hp-=h.fury&&h.mastery===2?75:45
  if(chain)e.hp-=h.fury?25:h.level>=2?17:6
  if(m===7&&h.fury&&h.level>=4)e.hp-=12
  if(m===7&&h.id===2)e.hp-=15
@@ -110,7 +114,7 @@ export class Stage{
  if(special)tone(760,.56,1,'sawtooth')
  e.hp-=(m===15?62:m===8?35:m===4?13:22)*([1.25,1,1.05][h.id]||1.06)*(crit?1.6:1)
  h.hits++;h.points+=crit?250:100;this.score+=crit?250:100;h.combo++;this.peak=Math.max(this.peak,h.combo);h.timer=100
- if(m!==15)h.energy=Math.min(100,h.energy+9)
+ if(m!==15)h.energy=Math.min(100,h.energy+(h.impulse?13:9))
  this.spark(e);this.shake=crit||m!==4?8:3;this.stop=this.shake/2|0;tone(crit?450:210,.22,1,'sawtooth')
  e.push=dir*(m===8?27:m===4?2:8)
  if(e.hp<=0||m===8||m===15)e.act(13,36)
@@ -120,7 +124,8 @@ export class Stage{
  recover(h:Player){h.hp=Math.ceil(h.max*.85);h.revive=h.down=0;h.shield=135;h.act(14,20);h.energy=100;this.spark(h)}
  actions(orders:number[][]){
  const [a,b]=this.players
- const joint=b&&[15,8].find(m=>orders.every(q=>q.includes(m))&&this.players.every(p=>p.hp>0&&!p.lock&&!p.air&&(m===15?p.energy>=50:this.enemies.some(e=>Math.abs(p.x-e.x)<85&&Math.abs(p.y-e.y)<49))))
+ const joint=b&&[15,8].find(m=>orders.every(q=>q.includes(m))&&this.players.every(p=>p.hp>0&&!p.lock&&!p.air&&(m===15?p.energy>=p.cost:this.enemies.some(e=>Math.abs(p.x-e.x)<85&&Math.abs(p.y-e.y)<49))))
+ if(joint&&!this.intro&&!this.stop&&this.players.some(p=>p.impulse&&p.mastery===2))this.players.forEach(p=>p.shield=Math.max(p.shield,48))
  if(joint&&!this.intro&&!this.stop){this.teamHits++;const x=a.points,y=b.points;this.attack(joint,a,true);this.attack(joint,b,true);const share=(a.points+b.points-x-y)/2;a.points=x+share;b.points=y+share;return}
  if(this.stop)return
  let freeze=0
@@ -193,7 +198,7 @@ export class Stage{
  if(e.lock){
  if((e.id===12||e.id===18)&&e.move===15&&e.lock<17&&e.lock>5)e.x+=e.face*10
  if(h.shield<=0&&e.lock===5&&[4,5,6,15].includes(e.move)&&Math.abs(x)<(e.move===15?200:120)&&Math.abs(y)<51&&![11,14].includes(h.move)&&h.z<49&&h.hp>0){
- if(h.move===10&&h.age<(h.id===9?28:12)+(h.guard?5:0)){h.counter=26;if(h.guard&&h.level>=4)h.shield=32;if(e.move===15){e.hp-=18;this.spark(e)}h.energy=Math.min(100,h.energy+12);e.act(12,21);this.spark(e);tone(460);continue}
+ if(h.move===10&&h.age<(h.id===9?28:12)+(h.guard?5:0)){h.counter=26;if(h.guard&&h.level>=4)h.shield=32;if(h.guard&&h.mastery===1)h.hp=Math.min(h.max,h.hp+6);if(e.move===15){e.hp-=18;this.spark(e)}h.energy=Math.min(100,h.energy+12);e.act(12,21);this.spark(e);tone(460);continue}
  h.hp-=h.move===10?2:e.move===15?30:boss?17:10
  if(h.move!==10){h.push=-e.face*6;h.act(h.hp<=0?13:12,h.hp<=0?40:10);h.combo=0}
  this.spark(h);tone(99,.25);this.shake=5

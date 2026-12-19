@@ -42,3 +42,11 @@ for(const response of ['stand','block','leave','dodge']){
  s.actions([[4],[]]);assert.equal(s.hero.charges,3)
  console.log('pickup ownership and weapon charge passed')
 }
+{
+ const s=new Stage(0,false,6,9,6)
+ for(let i=0;i<51;i++)s.step(0,0,false)
+ s.players.forEach((p,i)=>{p.path=3;p.mastery=i+1})
+ s.actions([[15],[15]])
+ assert.deepEqual(s.players.map(p=>p.energy),[20,10])
+ assert(s.players.every(p=>p.shield===48))
+}

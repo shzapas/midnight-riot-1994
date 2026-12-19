@@ -1,3 +1,4 @@
+import {styles,equip} from './skills'
 import {events,Ring,bosses,bossNames} from './underground'
 import {equipped,floorItems} from './weapons'
 import {Actor,Stage} from './combat'
@@ -22,7 +23,15 @@ function cycle(id:number,direction:number){
  return roster[(roster.indexOf(id)+direction+count)%count]
 }
 let eventId=0
-const reset=()=>new Ring(eventId,chosen,duo?second:undefined)
+const tests=[0,0]
+function reset(){
+ const ring=new Ring(eventId,chosen,duo?second:undefined)
+ ring.players.forEach((p,i)=>{
+ if(tests[i])p.level=6
+ equip(p,Math.ceil(tests[i]/2),tests[i]%2?1:2)
+ })
+ return ring
+}
 let game=reset()
 const wind=[0,0],order=[0,0]
 function begin(){
@@ -40,6 +49,10 @@ function command(k:string){
  clear();return
  }
  if(mode==='choose'){
+ if(k==='q'||k==='e'||k==='g'||k==='b'){
+ const slot=+(k==='e'||k==='b')
+ tests[slot]=(tests[slot]+1)%7;game=reset()
+ }
  if(k==='m'||k==='k'||k==='w'||k==='s'){
  eventId=(eventId+(k==='w'?events.length-1:1))%events.length;game=reset()
  }
@@ -69,6 +82,7 @@ canvas.onpointerdown=canvas.onpointermove=e=>{
  if(e.type==='pointerdown'){
  unlock();canvas.setPointerCapture(e.pointerId);if(e.pointerType==='touch')touch=true
  if(y<95&&x>838){command('escape');return}
+ if(mode==='choose'&&y>384&&y<444){command(x<480?'q':'e');return}
  if(mode==='choose'&&y<96){command('m');return}
  if(mode==='pause'&&y>300){command('m');return}
  if(mode!=='fight'){command(mode==='choose'&&y>430?(x<245?'d':x<480?'arrowright':x<700?'2':'enter'):'enter');return}
@@ -112,7 +126,7 @@ function tick(){
  }
  if(game.stop||game.intro)return
  // Cancel a normal wind-up when both players commit to the team finisher.
- if(duo&&game.players.every((p,i)=>down(i,' ')&&p.energy>=50&&p.hp>0)){
+ if(duo&&game.players.every((p,i)=>down(i,' ')&&p.energy>=p.cost&&p.hp>0)){
  if(game.players.some(p=>p.lock||p.air))return
  wind.fill(0);game.actions([[15],[15]]);return
  }
@@ -215,6 +229,7 @@ function draw(){
  if(mode==='choose'){
  rect(0,0,960,90,'#080e20');label('MIDNIGHT RIOT   /   STREET LEGENDS',480,43,29,gold)
  label('1.3.0-dev    •    M   ◀   '+events[eventId]+'   ▶',480,70,15,cyan);label('×',922,61,30)
+ game.players.forEach((p,i)=>label((i?'E':'Q')+'  /  '+styles[p.path]+(p.path?' '+p.mastery:''),i?677:268,403,15,i?cyan:red))
  rect(0,444,960,96,'#070920ed')
  label('A / D   '+nameOf(game.hero),122,485,20,red)
  if(duo)label('← →   '+nameOf(game.players[1]),357,485,20,cyan)

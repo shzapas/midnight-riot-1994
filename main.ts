@@ -1,3 +1,4 @@
+import {equip,styles,milestones} from './skills'
 import {equipped,floorItems} from './weapons'
 import {introLine} from './story'
 import {Arcade,titles as games} from './arcade'
@@ -22,7 +23,10 @@ let district=0,roof=false,metro=false,swap=-1
 function release(){keys.clear();points.clear();sx=sy=ttl=0}
 function checkpoint(){return profile.checkpoint}
 function applyPaths(){
- for(const fighter of stage.players)fighter.path=profile.paths[heroes.indexOf(fighter.id)]
+ for(const fighter of stage.players){
+ const slot=heroes.indexOf(fighter.id)
+ equip(fighter,profile.impulse[slot]?3:profile.paths[slot],profile.leaf[slot])
+ }
 }
 function launch(){
  secret=false
@@ -62,11 +66,17 @@ function select(k:string,slot=0){
  if(k==='escape')mode='menu'
  if(k==='arrowleft'||k==='arrowright'){id=(id+(k==='arrowleft'?3:1))%4;preview=profile.skins[id]}
  if(k==='a'||k==='d'||k==='w'||k==='s')preview=(preview+(k==='a'||k==='w'?2:1))%3
- if(k==='g'||k==='1'||k==='2'){
+ const selected=profile.impulse[id]?3:profile.paths[id]
+ if(k==='g'||['1','2','3'].includes(k)){
  if(lvl(heroes[id])<2){tone(75);return}
- const path=k==='g'?profile.paths[id]%2+1:Number(k)
- profile.paths[id]=profile.paths[id]===path?0:path
- persist();tone(560);return
+ const path=k==='g'?(selected+1)%4:selected===Number(k)?0:Number(k)
+ profile.paths[id]=path===3?0:path;profile.impulse[id]=+(path===3)
+ profile.leaf[id]=0;persist();tone(560);return
+ }
+ if(k==='b'||k==='4'||k==='5'){
+ if(!selected||lvl(heroes[id])<6){tone(75);return}
+ profile.leaf[id]=k==='b'?profile.leaf[id]%2+1:Number(k)-3
+ persist();tone(780);return
  }
  if(k==='k'){profile.fx[id]=(profile.fx[id]+1)%3;persist()}
  if(k==='enter'||k==='j'){if(unlocked(preview)){profile.skins[id]=preview;persist();tone(740)}else tone(75)}
@@ -129,7 +139,8 @@ function pointer(e:PointerEvent){
  if(x>860&&y<70){select('escape');return}
  if(mode==='menu'&&y>449&&x>620){select('v');return}
  if(mode==='wardrobe'){
- if(x>482&&x<876&&y>195&&y<352){select(x<680?'1':'2');return}
+ if(x>458&&x<878&&y>177&&y<306){select(String(1+Math.floor((x-458)/140)));return}
+ if(x>458&&x<878&&y>=306&&y<367){select(x<668?'4':'5');return}
  select(y<162?x<480?'arrowleft':'arrowright':y<387?x<480?'a':'d':x<480?'k':'enter');return}
  if(mode==='menu'&&y>449&&x<320||mode==='pause'&&y>462){select('f');return}
  if(mode==='hall'){cabinet=Math.min(2,Math.floor(x/320));select('enter');return}
@@ -262,25 +273,31 @@ function draw(){
  if(mode==='wardrobe'){
  panel(68,35,824,470);txt('◀     '+names[heroes[id]]+'    /    LV '+lvl(heroes[id])+'     ▶',480,91,31,gold)
  c.drawImage(face(id),120,145,145,145)
- const man=new Actor(heroes[id],384,361)
- sprite(man,1.58)
+ const man=new Actor(heroes[id],370,361)
+ sprite(man,1.4)
  txt(['КЛАССИКА','УЛИЦА','ДИНАСТИЯ'][preview],221,343,23,blue)
  const level=lvl(man.id)
  txt('HP '+man.max+'    /    XP '+(xp[man.id]||0),675,130,19)
  txt('LV 2   A → C    /    LV 3   B → C',675,163,16,blue)
- box(574,184,199,2,blue)
- box(672,170,2,15,blue)
- for(let branch=0;branch<2;branch++){
- const x=574+branch*199,active=profile.paths[id]===branch+1
- const color=active?gold:level<2?'#8886a2':blue
- box(x,184,2,16,color)
- panel(x-94,199,188,144,color)
- txt((active?'◆ ':'')+(branch?'2   ЗАЩИТА':'1   НАТИСК'),x,228,18,color)
- txt(branch?'Блок +5 кадров':'Каскад +8',x,264,16,level>=2?'white':'#8886a2')
- txt('LV 4',x,297,14,level>=4?color:'#8886a2')
- txt(branch?'Щит за парирование':'В воздухе +12',x,321,14,level>=4?'white':'#8886a2')
+ const path=profile.impulse[id]?3:profile.paths[id]
+ for(let branch=1;branch<=3;branch++){
+ const x=388+branch*140,color=path===branch?gold:level<2?'#8886a2':blue
+ panel(x-67,185,134,115,color)
+ txt(branch+' '+styles[branch],x,213,16,color)
+ txt(milestones[branch-1][0],x,241,14,level>=2?'white':'#8886a2')
+ txt('LV 4',x,264,13,color)
+ txt(milestones[branch-1][1],x,285,14,level>=4?'white':'#8886a2')
  }
- txt(level<2?'Ветки откроются на LV 2':'1 / 2   •   выбери одну ветку',675,369,16,gold)
+ if(path){
+ const x=388+path*140
+ box(x,300,2,10,gold);box(565,308,210,2,gold)
+ for(const i of [1,2]){
+ const col=level<6?'#8886a2':profile.leaf[id]===i?gold:blue
+ panel(463+(i-1)*210,314,202,45,col)
+ txt((i+3)+'   '+milestones[path-1][i+1],564+(i-1)*210,342,16,col)
+ }
+ }
+ txt(level<2?'Ветки с LV 2':!path?'1 / 2 / 3   •   выбери ветку':level<6?'LV 6   •   выбери усиление':'4 / 5   •   усиление',668,379,14,gold)
  txt('A / D  костюм     •     ← / →  герой     •     ESC  назад',480,395,19)
  txt('K  •  Эффект '+(1+profile.fx[id]),230,461,18,blue)
  txt(unlocked(preview)?profile.skins[id]===preview?'НАДЕТО':'ENTER • НАДЕТЬ':preview===1?'Пройди район или автомат':'Победи Фантома или 3 автомата',650,461,18,gold)

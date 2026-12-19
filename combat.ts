@@ -4,7 +4,7 @@ export const waves=[[3,4],[5,6],[4,7,3],[8]]
 export class Actor{
  hp:number;max:number;face=1;move=0;lock=0;age=0;air=0;cd=0;push=0
  constructor(public id:number,public x:number,public y:number){
- this.hp=this.max=[160,125,110,48,42,90,65,76,340,122,67,61,420,78,59,48,125,530,520][id]}
+ this.hp=this.max=[160,125,110,48,42,90,65,76,340,122,67,61,420,78,59,48,125,530,520,118][id]}
  act(move:number,d=0){if(move!==this.move||d)this.age=0;this.move=move;this.lock=d}
  get z(){return 98*Math.sin(Math.PI*this.air/38)}
  tick(){this.age++;if(this.lock>0)this.lock--;if(this.air)this.air--;this.cd--;this.x+=this.push;this.push*=.82;this.bound()}
@@ -86,6 +86,11 @@ export class Stage{
  if(special&&h.id===1)e.hp-=18
  if(special&&h.id===2)h.air=38
  if(h.id===9&&m===6)e.air=34
+ if(h.id===19&&(special||h.counter>0)){
+ // Ghost materialises behind the victim and briefly avoids the return swing.
+ h.x=e.x+dir*68;h.bound();h.face=-dir;h.shield=32
+ this.flash='ФАЗОВЫЙ СДВИГ';this.flashTime=35
+ }
  if(special)tone(760,.56,1,'sawtooth')
  e.hp-=(m===15?62:m===8?35:m===4?13:22)*([1.25,1,1.05][h.id]||1.06)*(crit?1.6:1)
  h.hits++;h.points+=crit?250:100;this.score+=crit?250:100;h.combo++;this.peak=Math.max(this.peak,h.combo);h.timer=100

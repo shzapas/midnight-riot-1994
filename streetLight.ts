@@ -6,7 +6,7 @@ function glow(c:Context,x:number,y:number,r:number,color:string){
  c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
 }
 export function avenue(c:Context,camera:number,t:number){
- const road=art[3],offset=(480-camera)*.054
+ const road=art[6],offset=(480-camera)*.054
  c.save();c.imageSmoothingEnabled=true
  c.drawImage(road,-36+offset,-25,1032,565)
  // Skyline behind girders moves more slowly than the near façades.

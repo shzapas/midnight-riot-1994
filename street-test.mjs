@@ -27,7 +27,7 @@ for(const driver of process.env.CR?[chromium]:[chromium,webkit]){
  await p.keyboard.up('ArrowRight');await p.keyboard.up('d')
  await p.waitForTimeout(270)
  await key('Escape');assert.equal(await p.evaluate(()=>read().mode),'pause');await key('Escape')
- await p.evaluate(()=>{
+ const engage=()=>p.evaluate(()=>{
  let held=new Set()
  function play(){
  const {stage:s,mode}=read(),e=s.enemies[0],next=new Set()
@@ -45,6 +45,7 @@ for(const driver of process.env.CR?[chromium]:[chromium,webkit]){
  }
  play()
  })
+ await engage()
  await p.waitForFunction(()=>read().stage.players.some(h=>h.hits))
  await shot('hit')
  await p.waitForFunction(()=>read().stage.teamHits>0);await shot('duet')
@@ -56,6 +57,24 @@ for(const driver of process.env.CR?[chromium]:[chromium,webkit]){
  await key('Enter');await key('2');await key('ArrowRight');await key('Enter')
  assert.deepEqual(await p.evaluate(()=>read().stage.players.map(h=>h.id)),[9])
  await shot('solo')
+ assert.equal(await p.evaluate(()=>read().signal),1)
+ await p.keyboard.down('a');await p.waitForFunction(()=>read().stage.hero.x<155);await p.keyboard.up('a')
+ await p.keyboard.down('b');await p.waitForFunction(()=>read().tuned>=42);await p.keyboard.up('b')
+ await shot('tuned');await engage()
+ await p.waitForFunction(()=>read().mode==='result')
+ assert.equal(await p.evaluate(()=>read().signal),2)
+ await shot('unlock')
+ await p.reload();await p.waitForFunction(()=>window.read?.().time>5)
+ assert.equal(await p.evaluate(()=>read().signal),2)
+ await key('d');await key('d');await key('ArrowRight');await key('ArrowRight')
+ await p.waitForTimeout(100);await shot('jay-nika')
+ assert.deepEqual(await p.evaluate(()=>read().stage.players.map(h=>h.id)),[1,2])
+ await key('d');await key('d');await key('Enter')
+ await p.waitForTimeout(200);await shot('ghost')
+ assert.deepEqual(await p.evaluate(()=>read().stage.players.map(h=>h.id)),[19,2])
+ await engage();await p.waitForFunction(()=>read().mode==='result')
+ assert.equal(await p.evaluate(()=>read().stage.state),'won')
+ console.log(driver.name(),'Ghost rescued, persisted and victorious with Nika')
  assert.deepEqual(errors,[])
  }finally{await b.close()}
 }

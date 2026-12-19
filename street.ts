@@ -9,12 +9,21 @@ const canvas=document.querySelector('canvas')!,c=canvas.getContext('2d')!
 const gold='#ffd174',red='#ff4562',cyan='#50faff',ink='#080d20'
 const keys=new Set<string>(),pads=new Pads(),fingers=new Map<number,string>()
 let touch=navigator.maxTouchPoints>0,sx=0,sy=0,t=0,last=0
-let mode='choose',chosen=0,duo=true
+let mode='choose',chosen=0,second=9,duo=true
+const roster=[0,9,1,2,19],names=['AXEL','MISTY','RAZE','JAY','NIKA','GHOST']
+const nameOf=(a:Actor)=>names[index(a)]
+let signal=Number(localStorage.getItem('riot13.signal'))||0
+if(![0,1,2].includes(signal))signal=0
+let tuned=0,earned=false
+function cycle(id:number,direction:number){
+ const count=signal===2?5:4
+ return roster[(roster.indexOf(id)+direction+count)%count]
+}
 class Alley extends Stage {
  get final(){return true}
  // Combat sandbox has its own encounter and never awards campaign XP.
  constructor(hero:number,pair:boolean){
- super(hero,false,3,pair?(hero?0:9):undefined,3)
+ super(hero,false,3,pair?second:undefined,3)
  this.enemies=[new Actor(3,744,451)]
  const e=this.enemies[0];e.face=-1;e.max=e.hp=pair?620:360
  this.intro=0;this.box=0;this.hero.x=226;this.hero.y=451
@@ -24,7 +33,7 @@ class Alley extends Stage {
 let game=new Alley(0,true)
 const wind=[0,0],order=[0,0]
 function begin(){
- game=new Alley(chosen,duo);wind.fill(0);order.fill(0);clear();mode='fight'
+ game=new Alley(chosen,duo);tuned=0;earned=false;wind.fill(0);order.fill(0);clear();mode='fight'
 }
 function clear(){keys.clear();fingers.clear();sx=sy=0}
 function command(k:string){
@@ -37,7 +46,12 @@ function command(k:string){
  clear();return
  }
  if(mode==='choose'){
- if(['a','d','arrowright','arrowleft'].includes(k)){chosen=chosen?0:9;game=new Alley(chosen,duo)}
+ if(['a','d','arrowright','arrowleft'].includes(k)){
+ const direction=k==='a'||k==='arrowleft'?-1:1
+ if(duo&&k.startsWith('arrow'))second=cycle(second,direction)
+ else chosen=cycle(chosen,direction)
+ game=new Alley(chosen,duo)
+ }
  if(k==='2'||k==='l'){duo=!duo;game=new Alley(chosen,duo)}
  }
  if(['enter','j'].includes(k)&&mode!=='fight'){
@@ -58,7 +72,7 @@ canvas.onpointerdown=canvas.onpointermove=e=>{
  if(e.type==='pointerdown'){
  unlock();canvas.setPointerCapture(e.pointerId);if(e.pointerType==='touch')touch=true
  if(y<95&&x>838){command('escape');return}
- if(mode!=='fight'){command(mode==='choose'&&y>430?(x<328?'a':x<617?'2':'enter'):'enter');return}
+ if(mode!=='fight'){command(mode==='choose'&&y>430?(x<245?'d':x<480?'arrowright':x<700?'2':'enter'):'enter');return}
  if(x<288&&!Array.from(fingers.values()).includes('stick'))fingers.set(e.pointerId,'stick')
  else for(const b of buttons())if(Math.hypot(b.x-x,b.y-y)<44){fingers.set(e.pointerId,b.k);break}
  }
@@ -76,12 +90,24 @@ function motion(i:number):[number,number,boolean]{
  return [(!i&&sx)||pads.axes[i][0]||+down(i,'d')-+down(i,'a'),(!i&&sy)||pads.axes[i][1]||+down(i,'s')-+down(i,'w'),down(i,'b')]
 }
 function tick(){
- pads.poll(duo&&mode==='fight',k=>{if(mode!=='fight'||k==='escape')command(k)})
+ pads.poll(duo&&mode==='fight',(k,i)=>{
+ if(mode!=='fight'||k==='escape')command(i&&k==='a'?'arrowleft':i&&k==='d'?'arrowright':k)
+ })
  if(mode==='pause')return
  t++
  if(mode!=='fight')return
  game.step(...motion(0),motion(1))
- if(game.state!=='fight'){mode='result';clear();return}
+ if(signal===1&&tuned<42){
+ const listening=game.players.some(p=>p.hp>0&&p.x<=170&&p.move===10)
+ tuned=listening?tuned+1:0
+ }
+ if(game.state!=='fight'){
+ if(game.state==='won'&&(signal===0||signal===1&&tuned>=42)){
+ signal++;earned=true
+ try{localStorage.setItem('riot13.signal',String(signal))}catch{}
+ }
+ mode='result';clear();return
+ }
  if(game.stop)return
  // Cancel a normal wind-up when both players commit to the team finisher.
  if(duo&&game.players.every((p,i)=>down(i,' ')&&p.energy>=50&&p.hp>0)){
@@ -112,7 +138,7 @@ function round(x:number,y:number,r:number,color:string){c.fillStyle=color;c.begi
 function hud(a:Actor,x:number,name:string,color:string,power:number){
  rect(x,16,260,65,'#080d20ec');rect(x,16,4,65,color)
  const n=index(a)
- c.drawImage(art[n],[91,99,93][n],515,85,85,x+5,18,61,61)
+ c.drawImage(art[n],[91,99,93,91,82,91][n],515,85,85,x+5,18,61,61)
  label(name,x+74,41,17,color,'left')
  rect(x+74,49,174,11,'#36283c');rect(x+74,49,174*Math.max(0,a.hp)/a.max,11,color)
  if(power>=0)rect(x+74,66,174*power/100,5,gold)
@@ -122,6 +148,12 @@ function draw(){
  c.save()
  if(game.shake&&mode==='fight')c.translate(Math.sin(t*7)*game.shake*.62,0)
  avenue(c,game.camera,t)
+ if(signal===1&&mode==='fight'){
+ rect(24,118,298,39,'#060d20df')
+ label(tuned>=42?'94.0   /   ПОБЕДИ РЕЙЗА':'94.0   /   БЛОК У ЛЕВОГО КРАЯ',173,143,14,cyan)
+ rect(24,154,298*tuned/42,3,cyan)
+ if(tuned<42)label('◀ 94.0',78,383,17,gold)
+ }
  if(mode==='choose')c.translate(0,-54)
  const actors=[...game.enemies,...game.players].sort((a,b)=>a.y-b.y)
  const frames=actors.map(a=>{
@@ -144,7 +176,7 @@ function draw(){
  }
  c.restore()
  game.players.forEach((p,i)=>{
- hud(p,18+i*273,'P'+(i+1)+'   '+(p.id?'MISTY':'AXEL')+'   ×'+p.lives,i?cyan:red,p.energy)
+ hud(p,18+i*273,'P'+(i+1)+'   '+nameOf(p)+'   ×'+p.lives,i?cyan:red,p.energy)
  if(p.combo>1)label(p.combo+' HITS',85+i*273,112,23,gold)
  })
  if(game.flashTime>0&&game.flash==='ДУЭТ'){
@@ -163,11 +195,14 @@ function draw(){
  rect(0,0,960,90,'#080e20');label('MIDNIGHT RIOT   /   STREET LEGENDS',480,43,29,gold)
  label('1.3.0-dev    •    RAINFALL AVENUE',480,70,15,cyan);label('×',922,61,30)
  rect(0,444,960,96,'#070920ed')
- label('◀  '+(chosen?'MISTY':'AXEL')+'  ▶',175,485,23,red)
- label('2  /  '+(duo?'ВДВОЁМ':'СОЛО'),480,485,22,cyan)
- label('ENTER   /   В БОЙ',775,485,23,gold)
+ label('A / D   '+nameOf(game.hero),122,485,20,red)
+ if(duo)label('← →   '+nameOf(game.players[1]),357,485,20,cyan)
+ if(signal===1)label('94.0     •     УДЕРЖИВАЙ БЛОК СЛЕВА, ЗАТЕМ ПОБЕДИ РЕЙЗА',480,118,16,gold)
+ label('2  /  '+(duo?'ВДВОЁМ':'СОЛО'),580,485,20,cyan)
+ label('ENTER   /   В БОЙ',814,485,20,gold)
  label('P1    WASD   J L K   G B SPACE               P2    ← ↑ ↓ →    1 2 3    4 5 6',480,522,16)
  }else if(mode!=='fight'){
+ if(mode==='result'&&earned)label(signal===2?'94.0   /   GHOST ОТКРЫТ':'СИГНАЛ 94.0    /    НАЙДИ ИСТОЧНИК У ПРАЧЕЧНОЙ',480,338,22,cyan)
  rect(0,164,960,135,'#070920df');label(mode==='pause'?'ПАУЗА':game.state==='won'?'УЛИЦА СВОБОДНА':'ПОРАЖЕНИЕ',480,223,40,gold)
  label(mode==='pause'?'ENTER   /   ПРОДОЛЖИТЬ':'ENTER   /   К ВЫБОРУ',480,270,18,cyan)
  }else if(touch){
@@ -181,5 +216,5 @@ function frame(now:number){
  draw();requestAnimationFrame(frame)
 }
 music(()=>mode==='result'?4:1,()=>game.hero.combo,()=>game.beat)
-if(new URLSearchParams(location.search).has('qa'))Object.assign(window,{read:()=>({stage:game,mode,time:t,wind,sx,sy})})
+if(new URLSearchParams(location.search).has('qa'))Object.assign(window,{read:()=>({stage:game,mode,time:t,wind,sx,sy,signal,tuned})})
 Promise.all(art.map(img=>img.decode())).then(()=>requestAnimationFrame(frame))

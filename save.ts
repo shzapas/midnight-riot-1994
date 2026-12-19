@@ -2,7 +2,7 @@ export const ids=[0,1,2,9]
 export const padDefaults=()=>({dpad:false,size:1,opacity:.7,bind:[0,1,2,3,4,5],sensitivity:1})
 type Controls=ReturnType<typeof padDefaults>
 export type Checkpoint={id:number,second?:number,district:number,wave:number,score:number,ticks:number,peak:number,found:boolean,rescued:boolean,roof?:boolean}
-const empty=()=>({schema:12,xp:{} as Record<number,number>,pads:[padDefaults(),padDefaults()],volume:[4,6],checkpoint:null as Checkpoint|null,done:0,awards:0,missions:0,skins:[0,0,0,0],fx:[0,0,0,0],records:[0,0,0],runs:[0,0],difficulty:1,quality:1,crt:0,coins:0})
+const empty=()=>({schema:12,xp:{} as Record<number,number>,pads:[padDefaults(),padDefaults()],volume:[4,6],checkpoint:null as Checkpoint|null,done:0,awards:0,missions:0,skins:[0,0,0,0],fx:[0,0,0,0],boards:[[],[],[]] as number[][],records:[0,0,0],runs:[0,0],difficulty:1,quality:1,crt:0,coins:0})
 const number=(n:unknown,max=1e9)=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<=max
 const list=(v:any,n:number,max:number)=>Array.isArray(v)&&v.length===n&&v.every(x=>number(x,max))
 function validPad(p:Controls){
@@ -19,6 +19,10 @@ export function parse(raw:string){
  !Array.isArray(v.pads)||v.pads.length!==2||!v.pads.every(validPad)||!list(v.volume,2,10)||!list(v.skins,4,2)||!list(v.fx,4,2)||!list(v.records,3,1e9)||!list(v.runs,2,1e9)||
  !number(v.difficulty,3)||!number(v.quality,2)||!number(v.crt,2)||!number(v.done,15)||![v.awards,v.missions,v.coins].every(n=>number(n))||
  !(v.checkpoint===null||validPoint(v.checkpoint)))throw Error('Файл повреждён или несовместим')
+ if(v.boards===undefined)v.boards=v.records.map((n:number)=>n?[n]:[])
+ if(!Array.isArray(v.boards)||v.boards.length!==3||!v.boards.every((row:any,i:number)=>
+ Array.isArray(row)&&row.length<=5&&(row[0]??0)===v.records[i]&&
+ row.every((score:number,j:number)=>number(score)&&score>0&&(!j||score<=row[j-1]))))throw Error('Повреждены рекорды')
  return v as ReturnType<typeof empty>
 }
 function old(k:string){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
@@ -66,4 +70,13 @@ export function importSave(){
  }catch{alert('Файл не загружен. Проверьте формат и свободное место.')}
  }
  file.click()
+}
+
+export function submitScore(game:number,score:number){
+ if(!number(game,2)||!number(score)||!score)return
+ const row=profile.boards[game]
+ row.push(score)
+ row.sort((a,b)=>b-a)
+ row.splice(5)
+ profile.records[game]=row[0]
 }

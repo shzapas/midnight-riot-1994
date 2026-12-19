@@ -253,9 +253,27 @@ function draw(){
  txt(unlocked(preview)?profile.skins[id]===preview?'НАДЕТО':'ENTER • НАДЕТЬ':preview===1?'Пройди район или автомат':'Победи Фантома или 3 автомата',650,461,18,gold)
  }
  if(mode==='hall'){
- txt('MIDNIGHT  •  ARCADE',480,84,38,gold)
- games.forEach((v,i)=>{let x=160+i*320,col=i===cabinet?gold:blue;panel(x-145,128,290,271,col)
- txt(v,x,187,21,col);txt(['▲ ▲ ▲','✦ ✧ ✦','VS'][i],x,264,48,pink);txt('HI   '+profile.records[i],x,325,24);txt(i===cabinet?'▶  START':'INSERT COIN',x,371,18,col)})
+ txt('MIDNIGHT   /   ARCADE',480,66,34,gold)
+ games.forEach((v,i)=>{
+ const x=160+i*320,col=i===cabinet?gold:blue
+ panel(x-145,96,290,330,col)
+ txt(v,x,137,21,col)
+ const icon=[
+ ['001111100','012222210','111111111','122111221','011111110','010000010'],
+ ['000010000','000111000','010121010','011121110','111111111','100202001'],
+ ['011101110','121101121','011101110','011101110','001101100','001101100']
+ ][i]
+ icon.forEach((line,y)=>[...line].forEach((n,j)=>{
+ if(n!=='0')box(x-27+j*6,151+y*6,6,6,n==='1'?pink:blue)
+ }))
+ for(let rank=0;rank<5;rank++){
+ const y=218+rank*32,n=profile.boards[i][rank]
+ box(x-115,y-21,230,27,rank%2?'#171632':'#272042')
+ txt('0'+(rank+1),x-86,y,17,rank?blue:gold)
+ txt(n?String(n).padStart(6,'0'):'—',x+42,y,18,n?rank?'#ffffff':gold:'#88839c')
+ }
+ txt(i===cabinet?'▶  START':'INSERT COIN',x,397,18,col)
+ })
  txt('◀  ▶   ENTER    •    ESC / START    НАЗАД',480,474,20)
  }
  if(mode==='arcade'){

@@ -1,5 +1,5 @@
 import {Stage,Actor} from './combat'
-import {profile,persist} from './save'
+import {profile,persist,submitScore} from './save'
 import {tone} from './audio'
 export const titles=['NEON RACER ’94','GALAXY RAID','STREET CHAMPION']
 type Dot={x:number,y:number,hp:number}
@@ -17,7 +17,7 @@ export class Arcade{
  }
  end(ok:boolean){
  this.over=true;this.won=ok
- profile.records[this.game]=Math.max(this.points,profile.records[this.game])
+ submitScore(this.game,this.points)
  if(this.points>=100){profile.coins++;profile.awards|=1<<this.game}
  persist();tone(ok?850:132,.45)
  }

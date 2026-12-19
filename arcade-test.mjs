@@ -22,6 +22,8 @@ for(const driver of [chromium,webkit]){
  await key('Enter');assert.equal(await p.evaluate(()=>read().mode),'play')
  await p.reload();await p.waitForFunction(()=>window.read?.().loaded)
  assert(await p.evaluate(()=>read().profile.records.every(n=>n>=100)&&read().profile.coins>=3))
+ await key('f');await p.waitForFunction(()=>read().mode==='hall'&&read().time>10);await p.waitForTimeout(120);await p.screenshot({path:'shots/hall-'+driver.name()+'.png'})
+ assert(await p.evaluate(()=>read().profile.boards.every((row,i)=>row[0]===read().profile.records[i])))
  assert.deepEqual(errors,[])
  }finally{await b.close()}
 }

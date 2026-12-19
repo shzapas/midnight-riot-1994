@@ -25,7 +25,7 @@ const cuts=[
  [[256,512,768,1024,1280],[256,512,748,1040,1280],[256,505,749,1030,1280],[248,490,775,1006,1240]],
  [[256,512,768,1040,1280],[256,505,745,1040,1270],[246,505,750,1042,1270],[248,475,772,990,1262]]
 ]
-export const art=['axel','misty','raze','jay','nika','ghost','street'].map(name=>{
+export const art=['axel','misty','raze','jay','nika','ghost','street','faces'].map(name=>{
  const img=new Image();img.src='./street/'+name+'.png';return img
 })
 export const index=(a:Actor)=>a.id===0?0:a.id===9?1:a.id===1?3:a.id===2?4:a.id===19?5:2

@@ -138,7 +138,7 @@ function round(x:number,y:number,r:number,color:string){c.fillStyle=color;c.begi
 function hud(a:Actor,x:number,name:string,color:string,power:number){
  rect(x,16,260,65,'#080d20ec');rect(x,16,4,65,color)
  const n=index(a)
- c.drawImage(art[n],[91,99,93,91,82,91][n],515,85,85,x+5,18,61,61)
+ c.drawImage(art[7],n%3*512,Math.floor(n/3)*512,512,512,x+5,18,61,61)
  label(name,x+74,41,17,color,'left')
  rect(x+74,49,174,11,'#36283c');rect(x+74,49,174*Math.max(0,a.hp)/a.max,11,color)
  if(power>=0)rect(x+74,66,174*power/100,5,gold)

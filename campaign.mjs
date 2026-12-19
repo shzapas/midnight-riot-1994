@@ -34,7 +34,8 @@ async function run(driver){
  for(let j=0;j<(+pair[1]-Number(pair[0])+3)%4;j++)await key('ArrowRight')
  await key('Enter')
  }
- for(let level=0;level<Number(process.env.LEVELS||2);level++){
+ for(let skip=0;skip<Number(process.env.START||0);skip++)await key('ArrowRight')
+ for(let level=Number(process.env.START||0);level<Number(process.env.LEVELS||2);level++){
  await key('Enter')
  await p.waitForFunction(()=>read().mode==='play'&&!read().stage.intro)
  const actual=await p.evaluate(()=>read().stage.players.map(p=>[0,1,2,9].indexOf(p.id)).join(''))
@@ -63,12 +64,12 @@ async function run(driver){
  }
  bot()
  })
- await p.waitForFunction(()=>read().stage.wave===3&&!read().stage.intro,null,{timeout:85000})
+ await p.waitForFunction(()=>read().stage.wave===(read().stage.district>=2?4:3)&&!read().stage.intro,null,{timeout:85000})
  await shot((duo?'duoboss':'boss')+level)
  await p.waitForFunction(()=>read().mode==='won',null,{timeout:60000})
- let summary=await p.evaluate(()=>{let {stage:s}=read();return [s.metro,s.wave,s.teamHits,s.reward,s.players.map(a=>a.points),s.rescued,s.found]})
+ let summary=await p.evaluate(()=>{let {stage:s}=read();return [s.district,s.wave,s.teamHits,s.reward,s.players.map(a=>a.points),s.rescued,s.found]})
  console.log(driver.name(),pair,level,JSON.stringify(summary))
- assert.equal(summary[0],!!level);assert(summary[4].every(n=>n>0));assert(!duo||summary[2]>0)
+ assert.equal(summary[0],level);assert(summary[4].every(n=>n>0));assert(!duo||summary[2]>0)
  await key('Enter')
  }
  }

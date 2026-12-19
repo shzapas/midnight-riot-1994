@@ -4,7 +4,7 @@ export const waves=[[3,4],[5,6],[4,7,3],[8]]
 export class Actor{
  hp:number;max:number;face=1;move=0;lock=0;age=0;air=0;cd=0;push=0
  constructor(public id:number,public x:number,public y:number){
- this.hp=this.max=[160,125,110,48,42,90,65,76,340,122,67,61,420][id]}
+ this.hp=this.max=[160,125,110,48,42,90,65,76,340,122,67,61,420,78,59,48,125,530][id]}
  act(move:number,d=0){if(move!==this.move||d)this.age=0;this.move=move;this.lock=d}
  get z(){return 98*Math.sin(Math.PI*this.air/38)}
  tick(){this.age++;if(this.lock>0)this.lock--;if(this.air)this.air--;this.cd--;this.x+=this.push;this.push*=.82;this.bound()}
@@ -16,6 +16,10 @@ export class Player extends Actor{
 }
 export type Motion=[number,number,boolean]
 export class Stage{
+ phase=1;beat=0;danger=0;lane=0
+ get final(){return this.wave===(this.district>=2?4:3)}
+ get lineup(){return this.district===2?[[13,13],[15,14,13],[14,15,15],[16,13,14],[17]]:this.metro?[[10,11],[11,4,10],[10,6,11],[12]]:waves}
+
  players:Player[]=[];camera=480;teamHits=0
  get hero(){return this.players[0]}
  get energy(){return this.hero.energy}
@@ -26,8 +30,8 @@ export class Stage{
 
   enemies:Actor[]=[];wave=0;score=0;stop=0;intro=0;box=1;shake=0;state='fight';particles:number[][]=[]
  reinforced=false;shock=0;ticks=0;peak=0;flash='';flashTime=0;rescued=false;found=false;reward=0
- constructor(id:number,public metro=false,level=1,second?:number,level2=1,public difficulty=1){this.players=[new Player(id,320,451,level)];if(second!==undefined)this.join(second,level2);this.spawn()}
- spawn(){this.reinforced=false;this.shock=0;this.box=1;this.enemies=(this.metro?[[10,11],[11,4,10],[10,6,11],[12]]:waves)[this.wave].map((id,i)=>new Actor(id,[738,110,870][i],410+39*i));if(this.players.length===2)this.enemies.push(new Actor(this.wave%2?7:4,600,495));this.intro=this.wave===3?140:50}
+ constructor(id:number,public metro=false,level=1,second?:number,level2=1,public difficulty=1,public district=metro?1:0,public roof=false){this.players=[new Player(id,320,451,level)];if(second!==undefined)this.join(second,level2);this.spawn()}
+ spawn(){this.beat=this.danger=0;this.reinforced=false;this.shock=0;this.box=1;this.enemies=this.lineup[this.wave].map((id,i)=>new Actor(id,[738,110,870][i],410+39*i));if(this.players.length===2)this.enemies.push(new Actor(this.wave%2?7:4,600,495));this.intro=this.final?140:50}
  spark(a:Actor){
  for(let i=0;i<18;i++)this.particles.push([a.x,a.y-77-a.z,Math.random()*22-11,Math.random()*18-10,15])
  }
@@ -79,7 +83,7 @@ export class Stage{
  this.spark(e);this.shake=crit||m!==4?8:3;this.stop=this.shake/2|0;tone(crit?450:210,.22,1,'sawtooth')
  e.push=dir*(m===8?27:m===4?2:8)
  if(e.hp<=0||m===8||m===15)e.act(13,36)
- else if(![8,12].includes(e.id)||e.move!==15)e.act(12,[8,12].includes(e.id)?6:15)
+ else if(![8,12,17].includes(e.id)||e.move!==15)e.act(12,[8,12,17].includes(e.id)?6:15)
  }
  }
  recover(h:Player){h.hp=Math.ceil(h.max*.85);h.revive=h.down=0;h.shield=135;h.act(14,20);h.energy=100;this.spark(h)}
@@ -132,11 +136,23 @@ export class Stage{
  this.enemies=[[11,10],[5,11],[10,7,11]][this.wave].map((id,i)=>new Actor(id,[70,890,110][i],410+38*i))
  this.flash='ПОДКРЕПЛЕНИЕ';this.flashTime=80;return
  }
- if(!this.enemies.length){if(this.wave===3){this.reward=100+50*(+this.rescued + +this.found + +(this.ticks<3600) + +(this.peak>=6));this.state='won';this.players.forEach(p=>p.act(16))}else if(alive.every(h=>h.x>850)){this.wave++;this.players.forEach((p,i)=>{p.x=160+i*95});this.spawn()}return}
+ if(!this.enemies.length){if(this.final){this.reward=100+50*(+this.rescued + +this.found + +(this.ticks<3600) + +(this.peak>=6));this.state='won';this.players.forEach(p=>p.act(16))}else if(alive.every(h=>h.x>850)){this.wave++;this.players.forEach((p,i)=>{p.x=160+i*95});this.spawn()}return}
+ this.beat++
+ const bossActor=this.enemies.find(a=>a.id===17&&a.hp>0)
+ if(bossActor){
+ this.phase=bossActor.hp>bossActor.max*.67?1:bossActor.hp>bossActor.max*.33?2:3
+ if(this.beat%(this.phase===3?60:120)===25){this.danger=this.phase===3?30:45;this.lane=this.phase===1?alive[0].y:this.lane<450?485:409;tone(570)}
+ if(this.danger>0&&!--this.danger){
+ for(const p of alive)if(Math.abs(p.y-this.lane)<(this.phase===1?35:60)&&p.z<38&&!p.shield&&![10,11].includes(p.move)){
+ p.hp-=17;p.act(12,9);p.shield=24;this.spark(p)
+ }
+ tone(88,.4)
+ }
+ }
  for(let [i,e] of this.enemies.entries()){
  e.tick();if(e.hp<=0)continue
  let h=alive[i%alive.length]
- let x=h.x-e.x,y=h.y-e.y,boss=[8,12].includes(e.id),rage=boss&&e.hp<e.max/2
+ let x=h.x-e.x,y=h.y-e.y,boss=[8,12,17].includes(e.id),rage=boss&&e.hp<e.max/2
  if(e.lock){
  if(e.id===12&&e.move===15&&e.lock<17&&e.lock>5)e.x+=e.face*10
  if(h.shield<=0&&e.lock===5&&[4,5,6,15].includes(e.move)&&Math.abs(x)<(e.move===15?200:120)&&Math.abs(y)<51&&![11,14].includes(h.move)&&h.z<49&&h.hp>0){
@@ -147,12 +163,12 @@ export class Stage{
  }continue}
  if(e.move===13){e.act(14,14);continue}
  e.face=Math.sign(x)||1
- if((e.id===6||e.id===10)&&e.cd<0&&Math.abs(x)<165&&Math.random()<.06){e.act(10,28);e.cd=22;continue}
+ if((e.id===13||e.id===6||e.id===10)&&e.cd<0&&Math.abs(x)<165&&Math.random()<.06){e.act(10,28);e.cd=22;continue}
  if(Math.abs(x)<(rage?155:96)&&Math.abs(y)<36&&e.cd<=0&&this.enemies.filter(a=>a.lock&&[4,5,6,15].includes(a.move)).length<alive.length){
  let heavy=boss&&Math.random()<(rage?.7:.35)
  e.act(heavy?15:[4,5,6][(e.id+Math.floor(Math.random()*2))%3],heavy?39:rage?14:23)
  e.cd=(rage?43:58+i*10)+(1-this.difficulty)*8;continue}
- let speed=rage?4:e.id===11?4.1:e.id===4?3.5:e.id===5?1.5:2.2
+ let speed=rage?4:e.id===15?5:e.id===14?3.9:e.id===16?1.65:e.id===11?4.1:e.id===4?3.5:e.id===5?1.5:2.2
  speed*=.84+.16*this.difficulty
  let lateral=y+(Math.abs(x)>155?(i%2?54:-54):0)
  if(Math.abs(x)>74)e.x+=e.face*speed

@@ -1,3 +1,4 @@
+import {introLine} from './story'
 import {Arcade,titles as games} from './arcade'
 import {profile,persist,exportSave,importSave} from './save'
 import {Pads,actions} from './input'
@@ -24,6 +25,7 @@ function applyPaths(){
 }
 function launch(){
  secret=false
+ if(district===2)asset('club-props')
  if(district>=2){
  for(let i=0;i<5;i++)asset((district===2?'club':'jade')+i)
  if(district===3)asset('jade5')
@@ -213,7 +215,7 @@ function draw(){
  if(g.wave===1&&!g.rescued){let citizen=new Actor(1,690,405);citizen.move=10;sprite(citizen,.73);txt('SOS',690,275,22,gold)}
  if(g.wave===2&&!g.found)txt('◆',286,486+Math.sin(time/9)*4,32,blue)
  if(g.shock>0){for(let i=0;i<42;i++)box(320+i*10,450+Math.sin(i*2+time)*14,12,5,blue)}
- if(g.box===1&&g.district===2){box(488,417,82,42);box(476,405,104,14,pink);for(let i=0;i<4;i++)box(493+i*20,389,8,16,blue)}
+ if(g.box===1&&g.district===2)c.drawImage(asset('club-props'),64*g.wave,0,64,48,466,374,128,96)
  else if(g.box===1){panel(499,402,62,60,gold);for(let y=409;y<461;y+=9){box(506,y,53,7,'#65343b');box(506,y,53,1,'#da8854')}txt(g.metro?'⚡':'╳',530,445,36,gold)}
  if(g.box===2){box(509,429,42,32,'white');txt('+',530,457,29,pink)}
  for(let a of [...g.enemies,...g.players].sort((a,b)=>a.y-b.y)){
@@ -245,7 +247,8 @@ function draw(){
  if(g.intro){
  box(0,100,960,90,'#08051deb')
  c.drawImage(face(heroes.indexOf(h.id)),68,106,78,78);txt(g.district===3?['НОЧНОЙ РЫНОК','ПЕРЕУЛОК','ШКОЛА ТИГРА',g.roof?'КРЫШИ':'ШЁЛКОВЫЙ ХОД','JADE PHANTOM'][g.wave]:g.district===2?['ПАРКОВКА','VIP-БАР','ТАНЦПОЛ','ЗАКУЛИСЬЕ','DJ OVERDRIVE','JADE PHANTOM'][g.wave]:(g.metro?['ВХОД • ЛИНИЯ 9','ПЛАТФОРМА','ДЕПО','КОНДУКТОР','ОХРАНА','ФЛИП','РИТМ','СКАЛА','DJ OVERDRIVE','JADE PHANTOM']:['ПРОСПЕКТ','ВОКЗАЛ','ГАРАЖИ','РЕЗОНАНС'])[g.wave],480,138,29,gold)
- txt((g.district===3?'Чередуй приёмы. Фантом запоминает удары.':g.district===2?['Охрана перекрыла вход.','Спаси гостя у стойки.','В колонках спрятана запись.','Провода ведут за сцену.','Уходи из красной зоны!'][g.wave]:(g.metro?['Поезд идёт без машиниста.','Выведи пассажира к свету!','Забери ключ от передатчика.','Билеты в один конец.']:['Сигнал заглушил все частоты.','Найди выжившего у бара!','Ищи осколок сигнала.','Город слушает меня!'])[g.wave]).slice(0,Math.max(1,(g.final?140:50)-g.intro)*2),480,173,20)
+ if(!g.wave&&duo)c.drawImage(face(heroes.indexOf(g.players[1].id)),814,106,78,78)
+ txt((!g.wave?introLine(heroes.indexOf(h.id),duo?heroes.indexOf(g.players[1].id):-1,g.district):g.district===3?'Чередуй приёмы. Фантом запоминает удары.':g.district===2?['Охрана перекрыла вход.','Спаси гостя у стойки.','В колонках спрятана запись.','Провода ведут за сцену.','Уходи из красной зоны!'][g.wave]:(g.metro?['Поезд идёт без машиниста.','Выведи пассажира к свету!','Забери ключ от передатчика.','Билеты в один конец.']:['Сигнал заглушил все частоты.','Найди выжившего у бара!','Ищи осколок сигнала.','Город слушает меня!'])[g.wave]).slice(0,Math.max(1,(g.final?140:50)-g.intro)*2),480,173,duo&&!g.wave?17:20)
  }
  if(touch&&mode==='play')padView()
  }

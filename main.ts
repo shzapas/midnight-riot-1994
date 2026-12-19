@@ -23,7 +23,20 @@ function launch(){
  metro=district===1;stage=new Stage(heroes[id],metro,lvl(heroes[id]),duo?heroes[id2]:undefined,lvl(heroes[id2]),profile.difficulty,district,roof);mode='play';release()
 }
 let cabinet=0,arc=new Arcade(0),arcReturn='menu'
+let preview=0
+const unlocked=(skin:number)=>!skin||(skin===1?!!(profile.done||profile.coins):!!(profile.done&8||profile.awards===7))
+function outfit(i:number){if(i<0)return 0;return mode==='wardrobe'?preview:profile.skins[i]||0}
+function face(i:number){return outfit(i)?asset('face'+i+'-'+outfit(i)):images[19+i]}
 function select(k:string,slot=0){
+ if(mode==='menu'&&k==='v'){mode='wardrobe';preview=profile.skins[id];return}
+ if(mode==='wardrobe'){
+ if(k==='escape')mode='menu'
+ if(k==='arrowleft'||k==='arrowright'){id=(id+(k==='arrowleft'?3:1))%4;preview=profile.skins[id]}
+ if(k==='a'||k==='d'||k==='w'||k==='s')preview=(preview+(k==='a'||k==='w'?2:1))%3
+ if(k==='k'){profile.fx[id]=(profile.fx[id]+1)%3;persist()}
+ if(k==='enter'||k==='j'){if(unlocked(preview)){profile.skins[id]=preview;persist();tone(740)}else tone(75)}
+ return}
+
  if((mode==='menu'||mode==='pause')&&k==='m'&&mode==='menu'||(mode==='menu'||mode==='pause')&&k==='f'){
  arcReturn=mode;mode='hall';release();return}
  if(mode==='hall'){
@@ -75,6 +88,8 @@ function pointer(e:PointerEvent){
  unlock();canvas.setPointerCapture(e.pointerId)
  if(e.pointerType==='touch')touch=true
  if(x>860&&y<70){select('escape');return}
+ if(mode==='menu'&&y>449&&x>620){select('v');return}
+ if(mode==='wardrobe'){select(y<162?x<480?'arrowleft':'arrowright':y<387?x<480?'a':'d':x<480?'k':'enter');return}
  if(mode==='menu'&&y>449&&x<320||mode==='pause'&&y>462){select('f');return}
  if(mode==='hall'){cabinet=Math.min(2,Math.floor(x/320));select('enter');return}
  if(mode==='arcade'&&arc.over){select('enter');return}
@@ -141,7 +156,8 @@ function asset(name:string){if(!extra.has(name)){const img=new Image();img.src=n
 function sprite(a:Actor,scale=1){
  c.save();c.translate(Math.round(a.x),Math.round(a.y-a.z));c.scale(scale*a.face,scale)
  let frame=a.lock?Math.min(7,Math.floor(a.age*8/(a.age+a.lock))):Math.floor(time/5)%8
- c.drawImage(a.id>12?asset(String(a.id)):images[a.id],frame*192,a.move*160,192,160,-88,-154,192,160);c.restore()}
+ const index=heroes.indexOf(a.id),skin=outfit(index)
+ c.drawImage(skin?asset('s'+a.id+'-'+skin):a.id>12?asset(String(a.id)):images[a.id],frame*192,a.move*160,192,160,-88,-154,192,160);c.restore()}
 function circle(x:number,y:number,r:number,col:string){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
 function draw(){
  let g=stage,play=['play','pause','won','lost'].includes(mode),n=play?Math.min(2,g.wave):0,h=g.hero
@@ -162,7 +178,7 @@ function draw(){
  if(g.enemies.includes(a)&&a.hp>0){let y=a.y-([8,12,17,18].includes(a.id)?225:170);txt(a.move===15?'⚠  !':names[a.id],a.x,y,15,a.move===15?gold:'white');box(a.x-32,y+4,64,5);box(a.x-32,y+4,64*a.hp/a.max,5,pink)}
  }
  for(let [x,y] of g.particles){box(x,y,12,3,pink);box(x+4,y-4,3,11,gold);box(x+3,y,6,3,"white")}
- panel(22,18,409,75,pink);c.drawImage(images[19+heroes.indexOf(h.id)],0,0,84,84,353,20,75,70);txt(names[h.id]+'   × '+g.lives,40,44,21,'white','left');txt(String(g.score).padStart(6,'0'),335,44,20,gold,'right')
+ panel(22,18,409,75,pink);c.drawImage(face(heroes.indexOf(h.id)),0,0,84,84,353,20,75,70);txt(names[h.id]+'   × '+g.lives,40,44,21,'white','left');txt(String(g.score).padStart(6,'0'),335,44,20,gold,'right')
  box(40,52,294*Math.max(0,h.hp)/h.max,16,pink);box(40,74,g.energy*2.94,9,blue)
  txt('START',905,51,19)
  if(duo){
@@ -175,19 +191,31 @@ function draw(){
  txt('XP '+(xp[h.id]||0)+'   LV '+g.level+'   '+Math.floor(g.ticks/60)+' s   '+(g.rescued?'✓ SOS  ':'')+(g.found?'◆':''),36,116,16,blue,'left')
  if(g.combo>0)txt(['D','C','B','A','S','SS','SSS'][Math.min(6,(g.combo-1)>>1)]+'  '+g.combo+' HITS',145,161,34,gold)
  if(h.move===15&&h.lock>0){
- c.save();c.strokeStyle=[pink,gold,blue,'#d3a1ff'][heroes.indexOf(h.id)];c.lineWidth=7;c.globalAlpha=h.lock/32
+ c.save();c.strokeStyle=[[pink,gold,blue,'#d3a1ff'][heroes.indexOf(h.id)],'#fc842d','#65ffbd'][profile.fx[heroes.indexOf(h.id)]];c.lineWidth=7;c.globalAlpha=h.lock/32
  for(let j=0;j<4;j++){c.beginPath();c.ellipse(h.x,h.y-65-h.z,38+h.age*6,33+h.age*2,j*.8,time/6,time/6+4);c.stroke()}c.restore()}
  if(g.flashTime>0)txt(g.flash,480,184,26,blue)
  if(!g.enemies.length&&mode==='play')txt(duo?'ОБА ➜':'2  +P2     ➜',793,235,26,gold)
  if(g.intro){
  box(0,100,960,90,'#08051deb')
- c.drawImage(images[19+heroes.indexOf(h.id)],68,106,78,78);txt(g.district===3?['НОЧНОЙ РЫНОК','ПЕРЕУЛОК','ШКОЛА ТИГРА',g.roof?'КРЫШИ':'ШЁЛКОВЫЙ ХОД','JADE PHANTOM'][g.wave]:g.district===2?['ПАРКОВКА','VIP-БАР','ТАНЦПОЛ','ЗАКУЛИСЬЕ','DJ OVERDRIVE','JADE PHANTOM'][g.wave]:(g.metro?['ВХОД • ЛИНИЯ 9','ПЛАТФОРМА','ДЕПО','КОНДУКТОР','ОХРАНА','ФЛИП','РИТМ','СКАЛА','DJ OVERDRIVE','JADE PHANTOM']:['ПРОСПЕКТ','ВОКЗАЛ','ГАРАЖИ','РЕЗОНАНС'])[g.wave],480,138,29,gold)
+ c.drawImage(face(heroes.indexOf(h.id)),68,106,78,78);txt(g.district===3?['НОЧНОЙ РЫНОК','ПЕРЕУЛОК','ШКОЛА ТИГРА',g.roof?'КРЫШИ':'ШЁЛКОВЫЙ ХОД','JADE PHANTOM'][g.wave]:g.district===2?['ПАРКОВКА','VIP-БАР','ТАНЦПОЛ','ЗАКУЛИСЬЕ','DJ OVERDRIVE','JADE PHANTOM'][g.wave]:(g.metro?['ВХОД • ЛИНИЯ 9','ПЛАТФОРМА','ДЕПО','КОНДУКТОР','ОХРАНА','ФЛИП','РИТМ','СКАЛА','DJ OVERDRIVE','JADE PHANTOM']:['ПРОСПЕКТ','ВОКЗАЛ','ГАРАЖИ','РЕЗОНАНС'])[g.wave],480,138,29,gold)
  txt(g.district===3?'Чередуй приёмы. Фантом запоминает удары.':g.district===2?['Охрана перекрыла вход.','Спаси гостя у стойки.','В колонках спрятана запись.','Провода ведут за сцену.','Уходи из красной зоны!'][g.wave]:(g.metro?['Поезд идёт без машиниста.','Выведи пассажира к свету!','Забери ключ от передатчика.','Билеты в один конец.']:['Сигнал заглушил все частоты.','Найди выжившего у бара!','Ищи осколок сигнала.','Город слушает меня!'])[g.wave],480,173,20)
  }
  if(touch&&mode==='play')padView()
  }
  c.restore()
  if(mode!=='play')box(0,0,960,540,'#09082290')
+ if(mode==='wardrobe'){
+ panel(68,35,824,470);txt('◀     '+names[heroes[id]]+'    /    LV '+lvl(heroes[id])+'     ▶',480,91,31,gold)
+ c.drawImage(face(id),120,145,145,145)
+ const man=new Actor(heroes[id],384,361)
+ sprite(man,1.58)
+ txt(['КЛАССИКА','УЛИЦА','ДИНАСТИЯ'][preview],221,343,23,blue)
+ txt('HP '+man.max+'    /    XP '+(xp[man.id]||0),663,150)
+ ;['01 • Базовая серия','02 • Каскад A → C','03 • Рывок B → C'].forEach((v,i)=>txt(v,666,206+i*50,21,lvl(man.id)>i?gold:'#827d97'))
+ txt('A / D  костюм     •     ← / →  герой     •     ESC  назад',480,395,19)
+ txt('K  •  Эффект '+(1+profile.fx[id]),230,461,18,blue)
+ txt(unlocked(preview)?profile.skins[id]===preview?'НАДЕТО':'ENTER • НАДЕТЬ':preview===1?'Пройди район или автомат':'Победи Фантома или 3 автомата',650,461,18,gold)
+ }
  if(mode==='hall'){
  txt('MIDNIGHT  •  ARCADE',480,84,38,gold)
  games.forEach((v,i)=>{let x=160+i*320,col=i===cabinet?gold:blue;panel(x-145,128,290,271,col)
@@ -202,7 +230,7 @@ function draw(){
  }
  if(mode==='pause')txt('F  •  АВТОМАТЫ',480,515,18,blue)
  if(mode==='menu'){
- txt('F  •  АВТОМАТЫ',190,471,18,blue)
+ txt('V  •  КОСТЮМЫ',762,471,18,blue);txt('F  •  АВТОМАТЫ',190,471,18,blue)
  txt('◆   1 9 9 4   ◆',480,64,29,gold)
  c.save();c.translate(480,0);c.transform(1,0,-.17,1,30,0)
  for(let i=9;i>=0;i-=3){txt('MIDNIGHT',0,157+i,97,i?'#383775':blue);txt('RIOT',0,276+i,146,i?'#932452':pink)}
@@ -292,7 +320,7 @@ function extraUI(){
  }
  for(let i=0;i<4;i++)txt(i>=districts()?"04 • ЗАКРЫТО":campaign[i].toUpperCase(),120+240*i,230,16,i===district?gold:'white')
  
- c.drawImage(images[19+id],111,262,129,129)
+ c.drawImage(face(id),111,262,129,129)
  txt(names[heroes[id]]+'    /    '+(xp[heroes[id]]||0)+' XP',268,286,21,blue,'left')
  txt(district===2?'Этот бит управляет толпой. Вырубим пульт.':(district===1?['Я слышу гул под рельсами.','Перехвачу поезд у депо.','Провожу людей к выходу.','В вагоне осталась запись голоса брата.']:['Верну свет на улицы.','Найду антенну на вокзале.','Вытащу людей из оцепления.','Брат пропал в ночь сигнала. Иду по следу.'])[id],268,325,20,'white','left')
  txt(['Победи Резонанса','Останови Кондуктора','Сорви сет DJ Overdrive',roof?'R • Крыши / найди ◆ за +75 XP':'R • Тайный проход через рынок'][district],268,368,23,gold,'left')

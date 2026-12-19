@@ -18,6 +18,7 @@ def limb(x,y,u,v,r,c,h):
  draw(h,0,-r*.4,3,-r+1,l-2,-r*.48,l*.5,-1,l*.68,0,2,1)
  draw(ink,l-5,2,l-1,0,l-3,3)
 for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939','#4377ed','#eeeeff','#ff1254','#bf75ff','#fadc53','#4cfdec','#fe8245','#5797eb','#e844ac','#54f6c6','#eda32e','#de41ff','#43ffb6']):
+ suits=[Image.new('RGBA',(192*8,160*17)) for _ in range(2)] if n in (0,1,2,9) else []
  sheet=Image.new('RGBA',(192*8,160*17))
  for m in range(17):
   for f in range(8):
@@ -130,9 +131,28 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
     poly(ink,a-15,b+4,a,b-10,a+16,b+3)
     rect(a-14,b+3,28,2,color);rect(a-4,b+5,10,2,white)
     poly(color,a-9,b+3,a-19,b+6+4*q,a-26,b+15+5*q,a-19,b+11,a-7,b+8)
+   base=im
+   for mode,atlas in enumerate(suits):
+    im=base.copy();d=ImageDraw.Draw(im)
+    if mode==0:
+     poly('#344579',X-r-4,Y-5,X-4,Y-6,x+1,y-2,x-3,y+10,x-14,y+6,X-r-3,Y+9)
+     d.line((X-6,Y-3,x-1,y+1),cyan,2)
+     poly(dark,a-9,b+3,a-10,b-3,a-6,b-6,a+3,b-6,a+7,b,a+14,b+3)
+     rect(a-7,b,13,2,color);rect(a,b-4,2,4,white)
+     rect(x-12,y+2,7,2,white)
+    else:
+     poly('#941f45',X-10,Y-6,x-13,y+1,x-28,y+14+q*7,x-16,y+11,x-7,y+16,x+5,y+1)
+     for j in range(4):rect(x-9,y-j*4,15,2,'#fdb44d')
+     poly('#fb9738',a-8,b+6,a-12,b-6,a-5,b-2,a,b-7,a+4,b-3,a+12,b-6,a+6,b+3)
+     rect(a-5,b,11,2,white);rect(a-1,b-4,3,6,pink)
+     poly('#bc2654',a-5,b+8,a+7,b+8,a+5,b+14,X-11,Y+5)
+    arm(-1)
+    atlas.paste(im.resize((192,160),0),(192*f,160*m))
+   im=base;d=ImageDraw.Draw(im)
    arm(-1)
    sheet.paste(im.resize((192,160),0),(192*f,160*m))
  sheet.save('public/%d.png'%n)
+ for mode,atlas in enumerate(suits):atlas.save(f'public/s{n}-{mode+1}.png')
 for n,c in enumerate([pink,cyan,'#ff6926']):
  im=Image.new('RGB',(640,270));d=ImageDraw.Draw(im)
  for y in range(270):rect(0,y,640,1,(14+y//6,9+y//12,47+y//3))
@@ -225,6 +245,19 @@ for i,(c,h) in enumerate([(pink,'#fd772c'),('#ffb537','#26204a'),(cyan,pink),('#
  poly(c,1,55,28,61,47,83,29,77,19,72,8,75)
  d.line((7,58,28,64,43,81),white,2)
  im.save('public/p%d.png'%i)
+ base=im
+ for suit in [1,2]:
+  im=base.copy();d=ImageDraw.Draw(im)
+  if suit==1:
+   poly('#344579',7,28,10,9,37,2,57,9,64,23,82,28,42,27)
+   rect(13,19,44,4,c);rect(38,10,6,9,white)
+   poly('#344579',0,48,29,60,45,84,0,84)
+  else:
+   poly('#ed9a2c',14,30,4,5,30,16,43,2,55,14,76,6,57,28)
+   rect(32,21,24,3,white);rect(41,13,6,9,pink)
+   poly('#b42240',11,58,33,45,62,47,56,64,28,68)
+   d.line((18,58,54,54),'#ffc454',3)
+  im.save(f'public/face{i}-{suit}.png')
 def sign(x,y,label,size,col):
  d.text((x,y),label,col,ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',size),anchor='mm')
 for n in range(3):

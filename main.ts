@@ -150,7 +150,12 @@ canvas.onpointerdown=canvas.onpointermove=pointer
 canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{if(points.get(e.pointerId)==='stick')sx=sy=0;points.delete(e.pointerId)}
 function tick(){
  time++
- pads.poll(duo||picking2,(k,i)=>{unlock();select(mode!=='play'&&k==='j'?'enter':k,i)})
+ pads.poll((duo||picking2)&&!['menu','hall','arcade','wardrobe'].includes(mode),(k,i)=>{
+ unlock()
+ if(mode==='menu')k=({l:'2',k:'f',g:'v',b:'t'} as Record<string,string>)[k]||k
+ if(mode==='pick'&&duo&&pads.count>1&&i!==Number(picking2))return
+ select(mode!=='play'&&k==='j'?'enter':k,i)
+ })
  pad=pads.held[0]
  if(mode==='arcade'){arc.tick(sx||pads.axes[0][0]||+(held('d')||held('arrowright'))-+(held('a')||held('arrowleft')),sy||pads.axes[0][1]||+(held('s')||held('arrowdown'))-+(held('w')||held('arrowup')),held('j'),held('b'));return}
  if(mode!=='play')return

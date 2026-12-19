@@ -31,3 +31,14 @@ for(const response of ['stand','block','leave','dodge']){
  }
  assert.equal(before-s.hero.hp,response==='stand'?17:0,response)
 }
+{
+ const s=new Stage(0,false,1,9)
+ for(let i=0;i<51;i++)s.step(0,0,false)
+ s.actions([[8],[]])
+ assert.equal(s.hero.charges,4)
+ assert.equal(s.players[1].charges,0)
+ assert.equal(s.drops.length,1)
+ for(let i=0;i<12;i++)s.step(0,0,false)
+ s.actions([[4],[]]);assert.equal(s.hero.charges,3)
+ console.log('pickup ownership and weapon charge passed')
+}

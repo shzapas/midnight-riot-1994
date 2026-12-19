@@ -11,6 +11,7 @@ export class Actor{
  bound(){this.x=Math.max(52,Math.min(908,this.x));this.y=Math.max(389,Math.min(515,this.y))}
 }
 export class Player extends Actor{
+ charges=0;swing=0
  path=0
  get fury(){return this.path===1&&this.level>=2}
  get guard(){return this.path===2&&this.level>=2}
@@ -19,6 +20,7 @@ export class Player extends Actor{
 }
 export type Motion=[number,number,boolean]
 export class Stage{
+ drops:{kind:'pulse'|'cell',x:number,y:number}[]=[]
  laneRadius=35;phase=1;beat=0;danger=0;lane=0
  get final(){return this.wave===(this.district>=2?4:3)}
  repeat=0;last=0
@@ -35,7 +37,9 @@ export class Stage{
   enemies:Actor[]=[];wave=0;score=0;stop=0;intro=0;box=1;shake=0;state='fight';particles:number[][]=[]
  reinforced=false;shock=0;ticks=0;peak=0;flash='';flashTime=0;rescued=false;found=false;reward=0
  constructor(id:number,public metro=false,level=1,second?:number,level2=1,public difficulty=1,public district=metro?1:0,public roof=false){this.players=[new Player(id,320,451,level)];if(second!==undefined)this.join(second,level2);this.spawn()}
- spawn(){this.beat=this.danger=0;this.reinforced=false;this.shock=0;this.box=1;this.enemies=this.lineup[this.wave].map((id,i)=>new Actor(id,[738,110,870][i],410+39*i));if(this.players.length===2)this.enemies.push(new Actor(this.wave%2?7:4,600,495));this.intro=this.final?140:50}
+ spawn(){
+ this.drops=[{kind:'pulse',x:350,y:455},{kind:'cell',x:797,y:484}]
+ this.beat=this.danger=0;this.reinforced=false;this.shock=0;this.box=1;this.enemies=this.lineup[this.wave].map((id,i)=>new Actor(id,[738,110,870][i],410+39*i));if(this.players.length===2)this.enemies.push(new Actor(this.wave%2?7:4,600,495));this.intro=this.final?140:50}
  spark(a:Actor){
  for(let i=0;i<18&&this.particles.length<150;i++)this.particles.push([a.x,a.y-77-a.z,Math.random()*22-11,Math.random()*18-10,15])
  }
@@ -48,7 +52,17 @@ export class Stage{
  if(m===15){if(h.energy<50)return;h.energy-=50;h.supers++}
  if(m===3){if(!h.air){h.air=38;tone(580);h.act(3)}return}
  if(m===11){h.push=h.face*(h.id===2||h.id===9?18:13);h.act(11,17);return}
- let targets=this.enemies.filter(e=>e.hp>0&&Math.abs(e.y-h.y)<49&&Math.abs(e.x-h.x)<137)
+ if(m===8&&!team&&!h.air){
+ const item=this.drops.find(d=>Math.hypot(d.x-h.x,d.y-h.y)<54)
+ if(item&&(item.kind==='cell'?h.energy<100:h.charges===0)){
+ if(item.kind==='pulse')h.charges=4
+ else h.energy=Math.min(100,h.energy+35)
+ this.drops.splice(this.drops.indexOf(item),1);h.act(10,9);tone(880,.14);return
+ }
+ }
+ const powered=m===4&&!h.air&&h.charges>0
+ if(powered){h.charges--;h.swing=12;tone(750,.1)}
+ let targets=this.enemies.filter(e=>e.hp>0&&Math.abs(e.y-h.y)<49&&Math.abs(e.x-h.x)<(powered?175:137))
  if(m===8){targets=targets.filter(e=>Math.abs(e.x-h.x)<85);if(!targets.length)return;h.grabs++}
  if(h.air&&m!==15)m=7
  else if(m===4&&h.combo%3===2)m=6
@@ -78,6 +92,7 @@ export class Stage{
  this.flashTime=36
  }
  if(team){e.hp-=25;this.flash=m===8?"ДВОЙНОЙ БРОСОК":"ДУЭТ";this.flashTime=55}
+ if(powered){e.hp-=24;this.spark(e)}
  if(finish)e.hp-=45
  if(chain)e.hp-=h.fury?25:h.level>=2?17:6
  if(m===7&&h.fury&&h.level>=4)e.hp-=12
@@ -120,7 +135,7 @@ export class Stage{
  this.camera+=(this.players.reduce((sum,p)=>sum+p.x,0)/this.players.length-this.camera)*.085
  this.shake*=.78;this.particles=this.particles.filter(p=>{p[0]+=p[2];p[1]+=p[3]++;return --p[4]})
  for(const [index,h] of this.players.entries()){
- const [dx,dy,block]=inputs[index];h.counter--;if(h.shield>0)h.shield--
+ const [dx,dy,block]=inputs[index];h.counter--;if(h.swing>0)h.swing--;if(h.shield>0)h.shield--
  if(this.wave===1&&!this.rescued&&Math.hypot(h.x-690,h.y-405)<64){this.rescued=true;this.score+=500;tone(700)}
  if(this.wave===2&&!this.found&&Math.hypot(h.x-286,h.y-486)<52){this.found=true;this.score+=500;tone(850)}
  if(--h.timer<=0)h.combo=0

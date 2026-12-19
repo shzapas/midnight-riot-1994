@@ -1,3 +1,4 @@
+import {equipped,floorItems} from './weapons'
 import {Actor,Stage} from './combat'
 import {music,unlock} from './audio'
 import {Pads,actions} from './input'
@@ -155,6 +156,7 @@ function draw(){
  if(tuned<42)label('◀ 94.0',78,383,17,gold)
  }
  if(mode==='choose')c.translate(0,-54)
+ if(mode==='fight')floorItems(c,game,t)
  const actors=[...game.enemies,...game.players].sort((a,b)=>a.y-b.y)
  const frames=actors.map(a=>{
  const i=game.players.findIndex(p=>p===a),w=wind[i]||0
@@ -167,6 +169,7 @@ function draw(){
  actors.forEach((a,i)=>{
  paint(c,a,frames[i])
  const j=game.players.findIndex(p=>p===a)
+ if(j>=0)equipped(c,game.players[j])
  if(j>=0&&duo&&mode==='fight')label(a.hp<=0?'Y +':'P'+(j+1),a.x,Math.max(108,a.y-188-a.z),14,j?cyan:red)
  })
  if(mode==='choose')c.translate(0,54)

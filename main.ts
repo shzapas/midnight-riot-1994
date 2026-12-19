@@ -1,3 +1,4 @@
+import {equipped,floorItems} from './weapons'
 import {introLine} from './story'
 import {Arcade,titles as games} from './arcade'
 import {profile,persist,exportSave,importSave} from './save'
@@ -220,9 +221,11 @@ function draw(){
  if(g.box===1&&g.district===2)c.drawImage(asset('club-props'),64*g.wave,0,64,48,466,374,128,96)
  else if(g.box===1){panel(499,402,62,60,gold);for(let y=409;y<461;y+=9){box(506,y,53,7,'#65343b');box(506,y,53,1,'#da8854')}txt(g.metro?'⚡':'╳',530,445,36,gold)}
  if(g.box===2){box(509,429,42,32,'white');txt('+',530,457,29,pink)}
+ floorItems(c,g,time)
  for(let a of [...g.enemies,...g.players].sort((a,b)=>a.y-b.y)){
  c.fillStyle='#08051dba';c.beginPath();c.ellipse(a.x+Math.sin(time/65)*11,a.y,58-a.z*.3,10,0,0,7);c.fill()
  c.save();if([8,12,17,18].includes(a.id)&&g.intro>60)c.translate((g.intro-60)*5,0);sprite(a,[8,12,17,18].includes(a.id)?1.38:a.id===5?1.15:1);c.restore()
+ const carrier=g.players.find(p=>p===a);if(carrier)equipped(c,carrier,.82)
  if(g.players.some(p=>p===a)&&duo){let p=g.players.find(p=>p===a)!;txt(p.hp<=0?'Y '+p.revive+'/35':p===h?'P1':'P2',a.x,a.y-159-a.z,19,p.shield>0?gold:p===h?pink:blue)}
  if(g.enemies.includes(a)&&a.hp>0){let y=a.y-([8,12,17,18].includes(a.id)?225:170);txt(a.move===15?'⚠  !':names[a.id],a.x,y,15,a.move===15?gold:'white');box(a.x-32,y+4,64,5);box(a.x-32,y+4,64*a.hp/a.max,5,pink)}
  }

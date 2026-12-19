@@ -17,3 +17,17 @@ for(let id of [0,1,2,9]){
  assert(t.hero.shield>0&&p.rescues===1)
 }
 console.log('joint specials, independent damage and rescues passed')
+// Isolated boss encounter. Let the full warning expire via regular simulation ticks.
+for(const response of ['stand','block','leave','dodge']){
+ const s=new Stage(0,false,1,undefined,1,1,2)
+ s.wave=4;s.spawn()
+ while(s.intro)s.step(0,0,false)
+ for(let tick=0;tick<25;tick++)s.step(0,0,false)
+ assert(s.danger>0)
+ const before=s.hero.hp
+ while(s.danger){
+ if(response==='dodge'&&s.danger===4)s.attack(11)
+ s.step(0,response==='leave'?1:0,response==='block')
+ }
+ assert.equal(before-s.hero.hp,response==='stand'?17:0,response)
+}

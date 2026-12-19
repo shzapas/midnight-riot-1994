@@ -438,7 +438,15 @@ function club(g:Stage){
  c.save();c.globalAlpha=.16+.18*(1-g.beat%30/30)
  for(let i=0;i<5;i++){c.fillStyle=i%2?blue:pink;c.beginPath();c.moveTo(i*235,70);let x=i*235+Math.sin(g.beat/44+i)*243;c.lineTo(x,358);c.lineTo(x+95,358);c.fill()}
  c.restore()
- if(g.danger){box(0,g.lane-55,960,110,'#ff175568');txt('⚠  '+g.danger,480,g.lane,28,gold)}
+ if(g.danger){
+ const top=g.lane-g.laneRadius,h=g.laneRadius*2
+ box(0,top,960,h,g.danger<10?'#ff174c99':'#ff175551')
+ for(const y of [top,top+h-3]){
+ box(0,y,960,3,pink)
+ for(let x=-32+g.beat*3%32;x<960;x+=32)box(x,y,16,3,gold)
+ }
+ txt('БЛОК   Y    /    '+g.danger,480,g.lane+7,20,gold)
+ }
 }
 
 function lanterns(g:Stage){

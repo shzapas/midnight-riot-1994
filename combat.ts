@@ -19,7 +19,7 @@ export class Player extends Actor{
 }
 export type Motion=[number,number,boolean]
 export class Stage{
- phase=1;beat=0;danger=0;lane=0
+ laneRadius=35;phase=1;beat=0;danger=0;lane=0
  get final(){return this.wave===(this.district>=2?4:3)}
  repeat=0;last=0
  get lineup(){return this.district===3?[[11,15,7],this.roof?[14,14,4]:[10,16],[7,11,10],this.roof?[15,4,14]:[5,7,6],[18]]: this.district===2?[[13,13],[15,14,13],[14,15,15],[16,13,14],[17]]:this.metro?[[10,11],[11,4,10],[10,6,11],[12]]:waves}
@@ -115,7 +115,7 @@ export class Stage{
  this.camera+=(this.players.reduce((sum,p)=>sum+p.x,0)/this.players.length-this.camera)*.085
  this.shake*=.78;this.particles=this.particles.filter(p=>{p[0]+=p[2];p[1]+=p[3]++;return --p[4]})
  for(const [index,h] of this.players.entries()){
- const [dx,dy,block]=inputs[index];h.counter--;h.shield--
+ const [dx,dy,block]=inputs[index];h.counter--;if(h.shield>0)h.shield--
  if(this.wave===1&&!this.rescued&&Math.hypot(h.x-690,h.y-405)<64){this.rescued=true;this.score+=500;tone(700)}
  if(this.wave===2&&!this.found&&Math.hypot(h.x-286,h.y-486)<52){this.found=true;this.score+=500;tone(850)}
  if(--h.timer<=0)h.combo=0
@@ -156,9 +156,9 @@ export class Stage{
  }
  if(bossActor){
  this.phase=bossActor.hp>bossActor.max*.67?1:bossActor.hp>bossActor.max*.33?2:3
- if(this.beat%(this.phase===3?60:120)===25){this.danger=this.phase===3?30:45;this.lane=this.phase===1?alive[0].y:this.lane<450?485:409;tone(570)}
+ if(this.beat%(this.phase===3?60:120)===25){this.laneRadius=this.phase===1?35:60;this.danger=this.phase===3?30:45;this.lane=this.phase===1?alive[0].y:this.lane<450?485:409;tone(570)}
  if(this.danger>0&&!--this.danger){
- for(const p of alive)if(Math.abs(p.y-this.lane)<(this.phase===1?35:60)&&p.z<38&&!p.shield&&![10,11].includes(p.move)){
+ for(const p of alive)if(Math.abs(p.y-this.lane)<this.laneRadius&&p.z<38&&!p.shield&&![10,11].includes(p.move)){
  p.hp-=17;p.act(12,9);p.shield=24;this.spark(p)
  }
  tone(88,.4)

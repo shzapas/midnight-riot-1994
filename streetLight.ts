@@ -5,28 +5,42 @@ function glow(c:Context,x:number,y:number,r:number,color:string){
  g.addColorStop(0,color);g.addColorStop(1,'#00000000')
  c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
 }
-export function avenue(c:Context,camera:number,t:number){
- const road=art[6],offset=(480-camera)*.054
- c.save();c.imageSmoothingEnabled=true
- c.drawImage(road,-36+offset,-25,1032,565)
- // Skyline behind girders moves more slowly than the near façades.
- c.save();c.translate(-36+offset,-25);c.scale(1032/1672,565/941)
- c.beginPath();c.rect(642,0,355,357);c.clip()
- c.drawImage(road,-offset*1.14,0);c.restore()
- for(let y=427;y<540;y+=3){
- const shift=2*Math.sin(y*4+t*.075)+Math.sin(y+t*.052)*3
- c.drawImage(road,0,(y+25)*941/565,1672,3*941/565,-36+offset+shift,y,1032,3)
- }
+function layer(w:number,h:number){
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
+ return canvas.getContext('2d')!
+}
+const facade=layer(1032,565),haze=layer(64,64),lights=layer(1032,565)
+let ready=false
+function prepare(){
+ const c=facade
+ c.drawImage(art[6],0,0,1032,565)
+ c.save();c.translate(36,25)
  const shade=c.createLinearGradient(0,0,0,540)
  shade.addColorStop(0,'#030824d9');shade.addColorStop(.33,'#040b2112');shade.addColorStop(.61,'#05052465');shade.addColorStop(.86,'#09052740');shade.addColorStop(1,'#07061c98')
- c.fillStyle=shade;c.fillRect(-10,0,990,540)
+ c.fillStyle=shade;c.fillRect(-36,-25,1032,565)
+ c.restore()
+ glow(haze,32,32,32,'#ffeadd15')
+ glow(lights,799,204,156,'#ff154257')
+ glow(lights,525,60,111,'#287aff63')
+ ready=true
+}
+export function avenue(c:Context,camera:number,t:number){
+ if(!ready)prepare()
+ const road=facade.canvas,offset=Math.round((480-camera)*.054)
+ c.save()
+ c.drawImage(road,-36+offset,-25)
+ // The skyline sits behind the near façades.
+ c.drawImage(road,397-Math.round(offset*.7),25,218,190,361+offset,0,218,190)
+ for(let y=427;y<540;y+=3){
+ const shift=Math.round(2*Math.sin(y*4+t*.075)+Math.sin(y+t*.052)*3)
+ c.drawImage(road,36,y+25,960,3,offset+shift,y,960,3)
+ }
  c.globalCompositeOperation='screen'
+ c.drawImage(lights.canvas,-36+offset,-25)
  if(t%391>5)glow(c,116+offset,170,170,'#00cbff49')
- glow(c,763+offset,179,156,'#ff154257')
- glow(c,489+offset*.3,35,111,'#287aff63')
  for(let j=0;j<20;j++){
- const age=(j*19+t)%117
- glow(c,794+offset+Math.sin(j+t*.025)*age*.13,299-age*.58,8+age*.16,'#ffeadd15')
+ const age=(j*19+t)%117,r=8+age*.16
+ c.drawImage(haze.canvas,794+offset+Math.sin(j+t*.025)*age*.13-r,299-age*.58-r,2*r,2*r)
  }
  c.restore()
 }

@@ -1,3 +1,5 @@
+import {profile,persist,parse} from './save'
+import {Pads,actions} from './input'
 import {Actor,Stage,campaign} from './combat'
 import {unlock,music,volume,tone,soundState} from './audio'
 const canvas=document.querySelector('canvas')!,c=canvas.getContext('2d')!,pink='#ff2868',blue='#51fff9',gold='#ffd263',black='#0c0921',names=['АКСЕЛЬ','ДЖЕЙ','НИКА','ШИП','ТЕНЬ','ТАНК','ЩИТ','ПРИЗРАК','РЕЗОНАНС','МИСТИ','ДОЗОР','ДУГА','КОНДУКТОР']
@@ -5,18 +7,32 @@ const images=Array.from({length:26},(_,i)=>{let a=new Image();a.src=(i<13?i:i<19
 let mode='menu',stage=new Stage(0),id=0,time=0,crt=false,back='menu',touch=navigator.maxTouchPoints>0
 let pending='',ttl=0;let keys=new Set<string>(),pad=new Set<string>(),points=new Map<number,string>(),sx=0,sy=0
 let held=(k:string)=>keys.has(k)||pad.has(k)||Array.from(points.values()).includes(k)
-const heroes=[0,1,2,9],labels='ABCXYZ',actions=['j','l','k','g','b',' '],titles=['Удар','Прыжок','Нога','Бросок','Блок','Супер']
-const config=JSON.parse(localStorage.riotPad||'{"dpad":false,"size":1,"opacity":0.7,"bind":[0,1,2,3,4,5]}')
-const xp=JSON.parse(localStorage.riotXP||'{}')
+const heroes=[0,1,2,9],labels='ABCXYZ',titles=['Удар','Прыжок','Нога','Бросок','Блок','Супер']
+let config=profile.pads[0],playerEdit=0
+const xp=profile.xp,pads=new Pads()
+let duo=false,id2=1,picking2=false,joining=false
+const p2=['1','2','3','4','5','6']
 const lvl=(hero:number)=>1+Math.floor((xp[hero]||0)/100)
 const buttons=()=>Array.from(labels,(l,i):[number,number,string,string]=>[790+(i%3-1)*95*config.size,412+(i<3?46:-46)*config.size,l,actions[config.bind[i]]])
 let metro=false,swap=-1
 function release(){keys.clear();points.clear();sx=sy=ttl=0}
-function checkpoint(){return localStorage.riot11||localStorage.riot}
+function checkpoint(){return profile.checkpoint}
 function launch(){
- stage=new Stage(heroes[id],metro,lvl(heroes[id]));mode='play';release()
+ stage=new Stage(heroes[id],metro,lvl(heroes[id]),duo?heroes[id2]:undefined,lvl(heroes[id2]),profile.difficulty);mode='play';release()
 }
-function select(k:string){
+function select(k:string,slot=0){
+ if(mode==='menu'&&k==='2'){duo=true;joining=picking2=false;mode='pick';return}
+ if(mode==='menu'&&['enter','j'].includes(k))duo=joining=picking2=false
+ if(mode==='play'&&!duo&&!stage.enemies.length&&k==='2'){joining=picking2=true;mode='pick';release();return}
+ if(mode==='pick'&&picking2){
+ if(k==='escape'){mode=joining?'play':'pick';joining=picking2=false;return}
+ if(['arrowright','d','arrowleft','a'].includes(k))id2=(id2+(['a','arrowleft'].includes(k)?3:1))%4
+ if(['enter','1','j'].includes(k)){picking2=false;duo=true
+ if(joining){joining=false;stage.join(heroes[id2],lvl(heroes[id2]));mode='play'}else mode='map'}
+ return}
+ if(mode==='pick'&&duo&&['enter','j'].includes(k)){picking2=true;id2=(id+1)%4;return}
+ if(mode==='play'&&slot===1&&k!=='escape')return
+
  if(mode==='play'){if(k==='escape'){mode='pause';release()}else if(['j','k','l','g','shift',' '].includes(k)){pending=k;ttl=7}return}
  if(mode==='map'&&['a','d','arrowright','arrowleft'].includes(k))metro=!metro
  if(k==='escape'&&mode==='controls'){mode='settings';return}
@@ -25,7 +41,7 @@ function select(k:string){
  if(k==='s'&&['menu','pause'].includes(mode)){back=mode;mode='settings';return}
  if(k==='m'&&mode==='pause')mode='menu'
  if(k==='c'&&mode==='menu'&&checkpoint()){
- let save=JSON.parse(checkpoint());id=Math.max(0,heroes.indexOf(save.id));metro=!!save.metro;launch()
+ let save=checkpoint()!;duo=save.second!==undefined;id2=heroes.indexOf(save.second??1);id=Math.max(0,heroes.indexOf(save.id));metro=save.district===1;launch()
  Object.assign(stage,{wave:save.wave,score:save.score,ticks:save.ticks||0,peak:save.peak||0,rescued:!!save.rescued,found:!!save.found});stage.spawn();return}
  if(!['enter','j'].includes(k))return
  tone(600)
@@ -51,42 +67,52 @@ function pointer(e:PointerEvent){
  return}
  if(mode==='map'){if(y>418)select('enter');else if(y<188&&x<300)metro=x>183;else if(y>=188)metro=x>480;return}
  if(mode==='controls'){
- if(y>441){mode='settings';swap=-1}
+ if(y<98){playerEdit=1-playerEdit;config=profile.pads[playerEdit];swap=-1}
+ else if(y>441){mode='settings';swap=-1;config=profile.pads[playerEdit=0]}
  else if(y<148)config.dpad=!config.dpad
  else if(y<201)config.size=Math.min(1.16,Math.max(.75,config.size+(x<480?-.08:.08)))
  else if(y<254)config.opacity=Math.min(1,Math.max(.25,config.opacity+(x<480?-.1:.1)))
  else if(x>150&&x<810){let i=Math.floor((x-150)/220)+(y>348?0:3)
  if(swap<0)swap=i
  else{let b=config.bind;[b[i],b[swap]]=[b[swap],b[i]];swap=-1}}
- localStorage.riotPad=JSON.stringify(config);return}
+ persist();return}
  if(mode==='settings'){
  if(y<295){let i=+(y>224);volume[i]=(volume[i]+(x<480?10:1))%11}
  else if(y<365){if(x<480)crt=!crt;else mode='controls'}
  else if(y<425)canvas.requestFullscreen?.().catch(()=>{})
- else select('escape');localStorage.riotVolume=JSON.stringify(volume)
+ else select('escape');persist()
  return}
- if(mode==='pick'&&y<427){id=Math.floor(x/240);return}
+ if(mode==='pick'&&y<427){if(picking2)id2=Math.floor(x/240);else id=Math.floor(x/240);return}
+ if(mode==='menu'&&y>336&&y<395&&x>560){select('2');return}
  select(mode==='menu'&&y>396&&y<448?'c':mode==='pause'&&y>399?'m':['menu','pause'].includes(mode)&&y>(mode==='menu'?448:325)?'s':'enter')
 }
 canvas.onpointerdown=canvas.onpointermove=pointer
 canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{if(points.get(e.pointerId)==='stick')sx=sy=0;points.delete(e.pointerId)}
 function tick(){
  time++
- let gp=navigator.getGamepads?.()[0],next=new Set<string>()
- if(gp){[...[0,2,1,5].map(i=>actions[config.bind[i]]),'shift',actions[config.bind[4]],actions[config.bind[3]],'','','escape','','','arrowup','arrowdown','arrowleft','arrowright'].forEach((k,i)=>{if(gp.buttons[i]?.pressed){next.add(k);if(!pad.has(k)){unlock();select(mode!=='play'&&i===0?'enter':k)}}})}
- pad=next
+ pads.poll(duo||picking2,(k,i)=>{unlock();select(mode!=='play'&&k==='j'?'enter':k,i)})
+ pad=pads.held[0]
  if(mode!=='play')return
- let axis=(i:number)=>Math.abs(gp?.axes[i]||0)>.2?gp!.axes[i]:0
- let dir=(a:string,b:string)=>+(held(a)||held('arrow'+b))
- let old=stage.wave
- stage.step(sx||axis(0)||dir('d','right')-dir('a','left'),sy||axis(1)||dir('s','down')-dir('w','up'),held('b'))
- if(ttl>0)ttl--
- if(stage.hero.hp>0){
- if(held('shift')||held('b')&&held('l'))stage.attack(11)
- else for(let k of [' ','g','l','k','j'])if(held(k)||ttl&&pending===k)stage.attack(({j:4,k:5,l:3,' ':15,g:8} as any)[k])
+ const pressed=(i:number,k:string)=>pads.held[i].has(k)||(i===0?held(k):keys.has(p2[profile.pads[1].bind.indexOf(actions.indexOf(k))]))
+ const motion=(i:number):[number,number,boolean]=>{
+ const dir=(k:string,a:string)=>+(pads.held[i].has(k)||!i&&keys.has(k)||(!duo||i===1)&&keys.has('arrow'+a))
+ return [(!i?sx:0)||pads.axes[i][0]||dir('d','right')-dir('a','left'),(!i?sy:0)||pads.axes[i][1]||dir('s','down')-dir('w','up'),pressed(i,'b')]
  }
- if(old!==stage.wave){let {wave,score,ticks,peak,rescued,found}=stage;localStorage.riot11=JSON.stringify({id:stage.hero.id,metro,wave,score,ticks,peak,rescued,found})}
-  if(stage.state!=='fight'){mode=stage.state;localStorage.best=Math.max(stage.score,+(localStorage.best||0));release();if(mode==='won'){localStorage.clearRiot='1';xp[stage.hero.id]=(xp[stage.hero.id]||0)+stage.reward;localStorage.riotXP=JSON.stringify(xp)}}
+ let old=stage.wave
+ stage.step(...motion(0),motion(1))
+ if(ttl>0)ttl--
+ stage.actions(stage.players.map((_,i)=>{
+ let down=(k:string)=>pressed(i,k)||!i&&ttl>0&&pending===k
+ return down('shift')||down('b')&&down('l')?[11]:[' ','g','l','k','j'].flatMap((k,j)=>down(k)?[[15,8,3,5,4][j]]:[])
+ }))
+ if(old!==stage.wave){let {wave,score,ticks,peak,rescued,found}=stage;profile.checkpoint={id:stage.hero.id,second:stage.players[1]?.id,district:+metro,wave,score,ticks,peak,rescued,found};persist()}
+ if(stage.state!=='fight'){
+ mode=stage.state;localStorage.best=Math.max(stage.score,+(localStorage.best||0));release()
+ if(mode==='won'){
+ profile.done|=1<<Number(metro);profile.runs[+duo]++;profile.missions|=+stage.found+2*Number(stage.rescued)
+ for(const p of stage.players)xp[p.id]=(xp[p.id]||0)+stage.reward+p.rescues*20
+ persist()
+ }}
 }
 function box(x:number,y:number,w:number,h:number,col=black){c.fillStyle=col;c.fillRect(x,y,w,h)}
 function txt(s:string,x:number,y:number,size=23,col='white',align:CanvasTextAlign='center'){
@@ -101,31 +127,37 @@ function draw(){
  let g=stage,play=['play','pause','won','lost'].includes(mode),n=play?Math.min(2,g.wave):0,h=g.hero
  c.imageSmoothingEnabled=false;c.save()
  if(play)c.translate(g.shake*(Math.random()-.5),0)
- scenery(play&&g.metro,n,h.x)
+ scenery(play&&g.metro,n,g.camera)
   if(play){
  if(g.wave===1&&!g.rescued){let citizen=new Actor(1,690,405);citizen.move=10;sprite(citizen,.73);txt('SOS',690,275,22,gold)}
  if(g.wave===2&&!g.found)txt('◆',286,486+Math.sin(time/9)*4,32,blue)
  if(g.shock>0){for(let i=0;i<42;i++)box(320+i*10,450+Math.sin(i*2+time)*14,12,5,blue)}
  if(g.box===1){panel(499,402,62,60,gold);txt(g.metro?'⚡':'╳',530,445,36,gold)}
  if(g.box===2){box(509,429,42,32,'white');txt('+',530,457,29,pink)}
- for(let a of [...g.enemies,h].sort((a,b)=>a.y-b.y)){
+ for(let a of [...g.enemies,...g.players].sort((a,b)=>a.y-b.y)){
  c.fillStyle='#08051dba';c.beginPath();c.ellipse(a.x+Math.sin(time/65)*11,a.y,58-a.z*.3,10,0,0,7);c.fill()
  c.save();if([8,12].includes(a.id)&&g.intro>60)c.translate((g.intro-60)*5,0);sprite(a,[8,12].includes(a.id)?1.38:a.id===5?1.15:1);c.restore()
- if(a!==h&&a.hp>0){let y=a.y-([8,12].includes(a.id)?225:170);txt(a.move===15?'⚠  !':names[a.id],a.x,y,15,a.move===15?gold:'white');box(a.x-32,y+4,64,5);box(a.x-32,y+4,64*a.hp/a.max,5,pink)}
+ if(g.players.some(p=>p===a)&&duo){let p=g.players.find(p=>p===a)!;txt(p.hp<=0?'Y '+p.revive+'/35':p===h?'P1':'P2',a.x,a.y-159-a.z,19,p.shield>0?gold:p===h?pink:blue)}
+ if(g.enemies.includes(a)&&a.hp>0){let y=a.y-([8,12].includes(a.id)?225:170);txt(a.move===15?'⚠  !':names[a.id],a.x,y,15,a.move===15?gold:'white');box(a.x-32,y+4,64,5);box(a.x-32,y+4,64*a.hp/a.max,5,pink)}
  }
  for(let [x,y] of g.particles){box(x,y,12,3,pink);box(x+4,y-4,3,11,gold);box(x+3,y,6,3,"white")}
  panel(22,18,409,75,pink);c.drawImage(images[19+heroes.indexOf(h.id)],0,0,84,84,353,20,75,70);txt(names[h.id]+'   × '+g.lives,40,44,21,'white','left');txt(String(g.score).padStart(6,'0'),335,44,20,gold,'right')
  box(40,52,294*Math.max(0,h.hp)/h.max,16,pink);box(40,74,g.energy*2.94,9,blue)
  txt('START',905,51,19)
- if(g.wave===3){let a=g.enemies[0];txt(g.metro?'КОНДУКТОР':'РЕЗОНАНС',673,45);box(511,55,360,16);if(a)box(511,55,360*Math.max(0,a.hp)/a.max,16,gold)}
+ if(duo){
+ const p=g.players[1];panel(450,18,390,75);txt('P2   '+names[p.id]+' × '+p.lives+'   LV '+p.level+'   '+p.combo+' HIT',645,44,19,blue)
+ box(465,52,350*Math.max(0,p.hp)/p.max,16,blue);box(465,74,p.energy*3.5,9,gold)
+ txt('XP '+(xp[p.id]||0)+'  •  '+p.points+'  •  PAD '+pads.count,686,115,16)
+ if(g.wave===3&&g.enemies[0])box(330,126,300*Math.max(0,g.enemies[0].hp)/g.enemies[0].max,9,gold)
+ }else if(g.wave===3){let a=g.enemies[0];txt(g.metro?'КОНДУКТОР':'РЕЗОНАНС',673,45);box(511,55,360,16);if(a)box(511,55,360*Math.max(0,a.hp)/a.max,16,gold)}
  else txt((g.metro?'02':'01')+'  /  '+campaign[+g.metro].toUpperCase(),700,51,19)
- txt('LV '+g.level+'   '+Math.floor(g.ticks/60)+' s   '+(g.rescued?'✓ SOS  ':'')+(g.found?'◆':''),36,116,16,blue,'left')
+ txt('XP '+(xp[h.id]||0)+'   LV '+g.level+'   '+Math.floor(g.ticks/60)+' s   '+(g.rescued?'✓ SOS  ':'')+(g.found?'◆':''),36,116,16,blue,'left')
  if(g.combo>0)txt(['D','C','B','A','S','SS','SSS'][Math.min(6,(g.combo-1)>>1)]+'  '+g.combo+' HITS',145,161,34,gold)
  if(h.move===15&&h.lock>0){
  c.save();c.strokeStyle=[pink,gold,blue,'#d3a1ff'][heroes.indexOf(h.id)];c.lineWidth=7;c.globalAlpha=h.lock/32
  for(let j=0;j<4;j++){c.beginPath();c.ellipse(h.x,h.y-65-h.z,38+h.age*6,33+h.age*2,j*.8,time/6,time/6+4);c.stroke()}c.restore()}
  if(g.flashTime>0)txt(g.flash,480,184,26,blue)
- if(!g.enemies.length&&mode==='play')txt('ВПЕРЁД ➜',810,235,30,gold)
+ if(!g.enemies.length&&mode==='play')txt(duo?'ОБА ➜':'2  +P2     ➜',793,235,26,gold)
  if(g.intro){
  box(0,100,960,90,'#08051deb')
  c.drawImage(images[19+heroes.indexOf(h.id)],68,106,78,78);txt((g.metro?['ВХОД • ЛИНИЯ 9','ПЛАТФОРМА','ДЕПО','КОНДУКТОР']:['ПРОСПЕКТ','ВОКЗАЛ','ГАРАЖИ','РЕЗОНАНС'])[g.wave],480,138,29,gold)
@@ -141,12 +173,12 @@ function draw(){
  for(let i=9;i>=0;i-=3){txt('MIDNIGHT',0,157+i,97,i?'#383775':blue);txt('RIOT',0,276+i,146,i?'#932452':pink)}
  c.restore()
  txt('Одна ночь. Один город. Никаких правил.',480,316,21)
- panel(323,340,314,54,pink);txt('▶   НАЧАТЬ',480,377,29,time%80<65?gold:'white')
+ panel(215,340,310,54,pink);txt('▶   СОЛО',370,377,27,gold);panel(550,340,234,54);txt('2   ВДВОЁМ',666,377,24,blue)
  txt(checkpoint()?'C   ПРОДОЛЖИТЬ':'ENTER   /   ИГРАТЬ',480,427,18,blue)
- txt('S   НАСТРОЙКИ',480,471,18);txt('V 1.1',61,515,15);txt('BEST  '+(localStorage.best||0),865,515,16,gold)}
+ txt('S   НАСТРОЙКИ',480,471,18);txt('1.2 DEV',61,515,15);txt('BEST  '+(localStorage.best||0),865,515,16,gold)}
  if(mode==='pick'){
- txt('ВЫБЕРИ БОЙЦА',480,54,34)
- for(let i=0;i<4;i++){let x=120+i*240,col=i===id?gold:'#756f92'
+ txt((picking2?'P2':duo?'P1':'')+'  ВЫБЕРИ БОЙЦА',480,54,34)
+ for(let i=0;i<4;i++){let x=120+i*240,col=i===(picking2?id2:id)?gold:'#756f92'
  panel(x-111,78,222,335,col);sprite(new Actor(heroes[i],x,309),1.32)
  txt(names[heroes[i]],x,346,26,col);txt(['БОКС • СИЛА 5','УШУ • СКОРОСТЬ 5','АКРОБАТИКА','КОНТРАТАКИ'][i],x,385,16)}
  txt('◀     ENTER  /  КАРТА     ▶',480,462,25,gold)
@@ -163,7 +195,7 @@ music(()=>mode==='won'?4:mode!=='play'?0:stage.wave===3?3:stage.metro?2:1,()=>st
 let last=0
 function loop(now:number){if(now-last>100)last=now-17;while(now-last>=1000/60){tick();last+=1000/60}draw();requestAnimationFrame(loop)}
 Promise.all(images.map(a=>a.decode())).then(()=>requestAnimationFrame(loop))
-if(location.search==='?qa')Object.assign(window,{read:()=>({mode,time,stage,id,sx,sy,sound:soundState(),xp,config,loaded:images.every(a=>a.naturalWidth)})})
+if(location.search==='?qa')Object.assign(window,{read:()=>({mode,time,stage,id,duo,id2,picking2,sx,sy,sound:soundState(),xp,config,loaded:images.every(a=>a.naturalWidth)})})
 function scenery(underground:boolean,n:number,hx:number){
  if(underground){
  c.drawImage(images[23],0,0,960,540)
@@ -210,7 +242,7 @@ function padView(){
 function extraUI(){
  panel(65,30,830,480)
  if(mode==='controls'){
- txt('КОНТРОЛЛЕР',480,83,30,gold)
+ txt('КОНТРОЛЛЕР   P'+(1+playerEdit)+'  ⇄',480,83,30,gold)
  txt(config.dpad?'◀    Крестовина    ▶':'◀    Джойстик    ▶',480,134)
  txt('−    Размер   '+Math.round(config.size*100)+'%    +',480,187)
  txt('−    Непрозрачность   '+Math.round(config.opacity*100)+'%    +',480,240)

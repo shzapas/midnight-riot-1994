@@ -1,0 +1,19 @@
+const assert=require('node:assert/strict')
+global.localStorage={getItem:()=>null}
+const {Stage}=require(process.argv[2]+'/combat.js')
+for(let id of [0,1,2,9]){
+ let s=new Stage(id,false,1,9),[a,b]=s.players
+ for(let i=0;i<51;i++)s.step(0,0,false)
+ s.actions([[15],[15]])
+ assert.equal(s.teamHits,1);assert.equal(a.energy+b.energy,0)
+ assert(a.points>0&&b.points>0)
+ let t=new Stage(id,false,1,1)
+ for(let i=0;i<3000&&t.hero.hp>0;i++)t.step(0,0,false,[0,0,true])
+ assert(t.hero.hp<=0)
+ const p=t.players[1]
+ for(let i=0;i<350&&!p.rescues;i++){
+ let x=t.hero.x-p.x,y=t.hero.y-p.y;t.step(0,0,false,[Math.sign(x),Math.sign(y),Math.hypot(x,y)<70])
+ }
+ assert(t.hero.shield>0&&p.rescues===1)
+}
+console.log('joint specials, independent damage and rescues passed')

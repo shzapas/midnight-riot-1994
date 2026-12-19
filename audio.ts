@@ -1,7 +1,8 @@
+import {profile} from './save'
 let ctx:AudioContext,noise:AudioBuffer,active=-1,sequence=0
 let current:AudioBufferSourceNode, gain:GainNode,filter:BiquadFilterNode
 let desired=()=>0,intensity=()=>0
-export let volume:number[]=JSON.parse(localStorage.riotVolume||'[4,6]')
+export let volume:number[]=profile.volume
 export const soundState=()=>({active,state:ctx?.state,time:ctx?.currentTime})
 export function unlock(){
  if(!ctx){

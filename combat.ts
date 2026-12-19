@@ -11,6 +11,9 @@ export class Actor{
  bound(){this.x=Math.max(52,Math.min(908,this.x));this.y=Math.max(389,Math.min(515,this.y))}
 }
 export class Player extends Actor{
+ path=0
+ get fury(){return this.path===1&&this.level>=2}
+ get guard(){return this.path===2&&this.level>=2}
  energy=50;lives=3;combo=0;timer=0;counter=0;points=0;hits=0;shield=0;down=0;revive=0;rescues=0;supers=0;grabs=0
  constructor(id:number,x:number,y:number,public level=1){super(id,x,y)}
 }
@@ -76,7 +79,8 @@ export class Stage{
  }
  if(team){e.hp-=25;this.flash=m===8?"ДВОЙНОЙ БРОСОК":"ДУЭТ";this.flashTime=55}
  if(finish)e.hp-=45
- if(chain)e.hp-=h.level>=2?17:6
+ if(chain)e.hp-=h.fury?25:h.level>=2?17:6
+ if(m===7&&h.fury&&h.level>=4)e.hp-=12
  if(m===7&&h.id===2)e.hp-=15
  if(special&&h.id===9){h.hp=Math.min(h.max,h.hp+12);e.air=36}
  if(special&&h.id===1)e.hp-=18
@@ -167,7 +171,7 @@ export class Stage{
  if(e.lock){
  if((e.id===12||e.id===18)&&e.move===15&&e.lock<17&&e.lock>5)e.x+=e.face*10
  if(h.shield<=0&&e.lock===5&&[4,5,6,15].includes(e.move)&&Math.abs(x)<(e.move===15?200:120)&&Math.abs(y)<51&&![11,14].includes(h.move)&&h.z<49&&h.hp>0){
- if(h.move===10&&h.age<(h.id===9?28:12)){h.counter=26;if(e.move===15){e.hp-=18;this.spark(e)}h.energy=Math.min(100,h.energy+12);e.act(12,21);this.spark(e);tone(460);continue}
+ if(h.move===10&&h.age<(h.id===9?28:12)+(h.guard?5:0)){h.counter=26;if(h.guard&&h.level>=4)h.shield=32;if(e.move===15){e.hp-=18;this.spark(e)}h.energy=Math.min(100,h.energy+12);e.act(12,21);this.spark(e);tone(460);continue}
  h.hp-=h.move===10?2:e.move===15?30:boss?17:10
  if(h.move!==10){h.push=-e.face*6;h.act(h.hp<=0?13:12,h.hp<=0?40:10);h.combo=0}
  this.spark(h);tone(99,.25);this.shake=5

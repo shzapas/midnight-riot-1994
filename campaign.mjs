@@ -85,10 +85,14 @@ async function run(driver){
  }
  if(Number(process.env.LEVELS)===4){
  await key('Escape');await key('v')
+ await key('1');assert.equal(await p.evaluate(()=>read().profile.paths[read().id]),1)
+ await key('2');assert.equal(await p.evaluate(()=>read().profile.paths[read().id]),2)
+ await shot('skills')
  await key('d');await key('d');await key('Enter')
  assert(await p.evaluate(()=>read().profile.skins[read().id]===2))
  await p.reload();await p.waitForFunction(()=>window.read?.().loaded)
  await key('c');assert(await p.evaluate(()=>read().stage.wave===4&&read().stage.district===3))
+ assert.equal(await p.evaluate(()=>read().stage.hero.path),2)
  }
  assert.deepEqual(errors,[])
  }catch(e){console.error(errors,await p.evaluate(()=>window.read?.()));throw e}finally{await b.close()}

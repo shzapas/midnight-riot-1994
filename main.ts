@@ -19,6 +19,9 @@ const districts=()=>profile.done&4?4:3
 let district=0,roof=false,metro=false,swap=-1
 function release(){keys.clear();points.clear();sx=sy=ttl=0}
 function checkpoint(){return profile.checkpoint}
+function applyPaths(){
+ for(const fighter of stage.players)fighter.path=profile.paths[heroes.indexOf(fighter.id)]
+}
 function launch(){
  secret=false
  if(district>=2){
@@ -27,7 +30,7 @@ function launch(){
  for(let i=13;i<=18;i++)asset(String(i))
  }
 
- metro=district===1;stage=new Stage(heroes[id],metro,lvl(heroes[id]),duo?heroes[id2]:undefined,lvl(heroes[id2]),profile.difficulty,district,roof);mode='play';release()
+ metro=district===1;stage=new Stage(heroes[id],metro,lvl(heroes[id]),duo?heroes[id2]:undefined,lvl(heroes[id2]),profile.difficulty,district,roof);applyPaths();mode='play';release()
 }
 let cabinet=0,arc=new Arcade(0),arcReturn='menu'
 let preview=0,boot=profile.crt?95:0
@@ -55,6 +58,12 @@ function select(k:string,slot=0){
  if(k==='escape')mode='menu'
  if(k==='arrowleft'||k==='arrowright'){id=(id+(k==='arrowleft'?3:1))%4;preview=profile.skins[id]}
  if(k==='a'||k==='d'||k==='w'||k==='s')preview=(preview+(k==='a'||k==='w'?2:1))%3
+ if(k==='g'||k==='1'||k==='2'){
+ if(lvl(heroes[id])<2){tone(75);return}
+ const path=k==='g'?profile.paths[id]%2+1:Number(k)
+ profile.paths[id]=profile.paths[id]===path?0:path
+ persist();tone(560);return
+ }
  if(k==='k'){profile.fx[id]=(profile.fx[id]+1)%3;persist()}
  if(k==='enter'||k==='j'){if(unlocked(preview)){profile.skins[id]=preview;persist();tone(740)}else tone(75)}
  return}
@@ -76,7 +85,7 @@ function select(k:string,slot=0){
  if(k==='escape'){mode=joining?'play':'pick';joining=picking2=false;return}
  if(['arrowright','d','arrowleft','a'].includes(k))id2=(id2+(['a','arrowleft'].includes(k)?3:1))%4
  if(['enter','1','j'].includes(k)){picking2=false;duo=true
- if(joining){joining=false;stage.join(heroes[id2],lvl(heroes[id2]));mode='play'}else mode='map'}
+ if(joining){joining=false;stage.join(heroes[id2],lvl(heroes[id2]));applyPaths();mode='play'}else mode='map'}
  return}
  if(mode==='pick'&&duo&&['enter','j'].includes(k)){picking2=true;id2=(id+1)%4;return}
  if(mode==='play'&&slot===1&&k!=='escape')return
@@ -114,7 +123,9 @@ function pointer(e:PointerEvent){
  if(mode==='play'&&!duo&&!stage.enemies.length&&y>192&&y<266&&x>660){select('2');return}
  if(x>860&&y<70){select('escape');return}
  if(mode==='menu'&&y>449&&x>620){select('v');return}
- if(mode==='wardrobe'){select(y<162?x<480?'arrowleft':'arrowright':y<387?x<480?'a':'d':x<480?'k':'enter');return}
+ if(mode==='wardrobe'){
+ if(x>482&&x<876&&y>195&&y<352){select(x<680?'1':'2');return}
+ select(y<162?x<480?'arrowleft':'arrowright':y<387?x<480?'a':'d':x<480?'k':'enter');return}
  if(mode==='menu'&&y>449&&x<320||mode==='pause'&&y>462){select('f');return}
  if(mode==='hall'){cabinet=Math.min(2,Math.floor(x/320));select('enter');return}
  if(mode==='arcade'&&arc.over){select('enter');return}
@@ -246,8 +257,22 @@ function draw(){
  const man=new Actor(heroes[id],384,361)
  sprite(man,1.58)
  txt(['КЛАССИКА','УЛИЦА','ДИНАСТИЯ'][preview],221,343,23,blue)
- txt('HP '+man.max+'    /    XP '+(xp[man.id]||0),663,150)
- ;['01 • Базовая серия','02 • Каскад A → C','03 • Рывок B → C'].forEach((v,i)=>txt(v,666,206+i*50,21,lvl(man.id)>i?gold:'#827d97'))
+ const level=lvl(man.id)
+ txt('HP '+man.max+'    /    XP '+(xp[man.id]||0),675,130,19)
+ txt('LV 2   A → C    /    LV 3   B → C',675,163,16,blue)
+ box(574,184,199,2,blue)
+ box(672,170,2,15,blue)
+ for(let branch=0;branch<2;branch++){
+ const x=574+branch*199,active=profile.paths[id]===branch+1
+ const color=active?gold:level<2?'#8886a2':blue
+ box(x,184,2,16,color)
+ panel(x-94,199,188,144,color)
+ txt((active?'◆ ':'')+(branch?'2   ЗАЩИТА':'1   НАТИСК'),x,228,18,color)
+ txt(branch?'Блок +5 кадров':'Каскад +8',x,264,16,level>=2?'white':'#8886a2')
+ txt('LV 4',x,297,14,level>=4?color:'#8886a2')
+ txt(branch?'Щит за парирование':'В воздухе +12',x,321,14,level>=4?'white':'#8886a2')
+ }
+ txt(level<2?'Ветки откроются на LV 2':'1 / 2   •   выбери одну ветку',675,369,16,gold)
  txt('A / D  костюм     •     ← / →  герой     •     ESC  назад',480,395,19)
  txt('K  •  Эффект '+(1+profile.fx[id]),230,461,18,blue)
  txt(unlocked(preview)?profile.skins[id]===preview?'НАДЕТО':'ENTER • НАДЕТЬ':preview===1?'Пройди район или автомат':'Победи Фантома или 3 автомата',650,461,18,gold)

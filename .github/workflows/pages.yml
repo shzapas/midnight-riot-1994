@@ -1,24 +1,27 @@
-name: Pages
+name: Verify game
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 jobs:
-  release:
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
+      - run: sha256sum -c SHA256SUMS
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run build && npm test
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-artifact@v4
         with:
-          path: dist
-      - uses: actions/deploy-pages@v4
+          name: tested-game-${{ github.run_attempt }}
+          path: |
+            dist/
+            shots/
+          retention-days: 7

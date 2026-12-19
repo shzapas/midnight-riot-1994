@@ -17,7 +17,7 @@ def limb(x,y,u,v,r,c,h):
  draw(c,-r*.6,-r*.6,2,-r,l,-r*.65,l+3,0,l,r*.68,l*.35,r,-2,r*.76,o=ink)
  draw(h,0,-r*.4,3,-r+1,l-2,-r*.48,l*.5,-1,l*.68,0,2,1)
  draw(ink,l-5,2,l-1,0,l-3,3)
-for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939','#4377ed','#eeeeff','#ff1254']):
+for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939','#4377ed','#eeeeff','#ff1254','#bf75ff','#fadc53','#4cfdec','#fe8245']):
  sheet=Image.new('RGBA',(192*8,160*17))
  for m in range(17):
   for f in range(8):
@@ -25,23 +25,30 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
    t=f/7;s=sin(t*pi);q=sin(f*pi/4);p=min(1,s*1.35)
    skin='#f79766' if n not in (3,5,8) else '#ac5454'
    shade='#763046';dark='#28214d';light='#51487c'
-   hair=['#e56325',ink,'#ff377a','#a7ff32',ink,ink,'#6789aa',white,white][n]
-   r=[9,7,6,7,6,11,9,8,12][n]
+   hair=['#e56325',ink,'#ff377a','#a7ff32',ink,ink,'#6789aa',white,white,"#ede6ff",ink,ink,"#aaebff"][n]
+   r=[9,7,6,7,6,11,9,8,12,6,8,7,11][n]
    walk=m in (1,2);kick=m in (5,7) or m==6 and n in (1,2,4,7)
    bend=(12*p if m in (11,14) else 5*s if m in (3,8,9,10) else abs(q)*2)
    x=44;y=42+bend
    lean=3+(8*p if m in (4,6,8,9,11) else -10*p if m==12 or kick else 5 if m==2 else 0)
+   if n==9:
+    y+=5+2*q;lean+=4
+    if m in (6,15,7):kick=True;lean-=17*s;y-=11*s
    if m==13:lean=-18*t;y+=20*t
    X=x+lean;Y=y-18+(12*t if m==13 else 0)
    for i in [1,-1]:
-    a=x+i*[16,19,12,17,14,18,14,19,20][n];b=73
+    a=x+i*[16,19,12,17,14,18,14,19,20,20,14,17,18][n];b=73
     if walk:a=x+i*q*(16 if m==1 else 21);b-=max(0,i*cos(f*pi/4))* (7 if m==1 else 15)
     if m in (3,7):b-=s*(14+i*4)
     if kick and i==1:a+=26*p;b-=47*p
+    if n==9 and m in (6,7,15) and i<0:a-=16*s;b-=24*s
     if m==11:a-=i*7*p
     k=(x+a)/2+5+(5*s if kick else 0);j=(y+b)/2-(8*s if kick or m==3 else 1)
     limb(x+i*3,y,k,j,r*.72,dark,light)
-    limb(k,j,a,b,5,dark,color if n in (2,4,6,8) else light)
+    limb(k,j,a,b,4 if n in (2,9) else 5,dark,light)
+    limb(k,j,a,b,2,color if n in (2,6,9,10) else dark,light)
+    rect(k-3,j,6,2,color);rect(k-2,j-1,4,1,white)
+    rect(a-3,b-6,7,2,ink);rect(a-2,b-6,5,1,color)
     poly(dark,a-4,b-4,a+3,b-4,a+5,b-1,a+10,b+1,a+10,b+4,a-5,b+4)
     rect(a-4,b+2,14,1,white);rect(a,b-2,4,2,color)
    def arm(i):
@@ -51,13 +58,18 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
      if n==2:h+=5*i;k-=4*i;g-=4
      if n in (5,8):h+=5*i;k+=12
      if n==6:k-=7
+     if n==9:h+=i*13;k-=i*10;g-=6*i
+     if n==12:h-=5;k+=9;g+=3
+    if n==9 and m==15:h-=i*18*s;k-=i*19*s
     if walk:h+=i*q*10;k+=10
     if m in (4,6,8,9,15) and (i==(-1 if m==4 else 1) or m>=8):
      h+=(X+40-h)*p;k-=p*(5+i*3+(14 if m==15 else 0));e+=(X+19-e)*p;g-=12*p
     if m in (10,16):h=X+11+i*3;k=Y-7+q-(12 if m==16 else 0);g-=5
     if kick or m in (12,13):h-=20*p;k+=8*p
     limb(u,v,e,g,r*.55,shade,skin)
-    limb(e,g,h,k,4,shade,skin)
+    limb(e,g,h,k,4,shade if n<9 else dark,skin if n<9 else color)
+    rect(e-2,g-2,4,1,white)
+    rect(e-2,g+1,4,2,shade)
     poly(color,u-5,v-3,u,v-6,u+5,v-3,u+6,v+4,u-4,v+6,u-6,v)
     rect(u-3,v-3,6,1,white)
     poly(color,h-5,k,h-3,k-5,h+3,k-5,h+5,k,h+2,k+4,h-4,k+4)
@@ -65,10 +77,21 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
    if n==8:
     poly('#8c1444',X-10,Y-4,x-26,y+25+q*3,x-12,y+20,x-5,y+24,x+6,y-2)
     poly(pink,X-11,Y-4,x-24,y+22,x-15,y+16,X,Y)
+   if n in (9,12):
+    for i in [-1,1]:
+     poly('#573689' if n==9 else '#553037',X-6,Y+1,x-10,y,x-26+i*9,y+8+q*6,x-11,y+5,x-8,y+12,x+6,y-2)
+     d.line((x-25+i*9,y+8+q*6,x-6,y-1),color)
    arm(1)
    poly(color,X-r,Y,X,Y-3,X+r,Y,X+r+2,Y+7,x+6,y,x-7,y,X-r-2,Y+6)
    poly(dark,X-3,Y-2,X+3,Y+3,X+6,Y,x+5,y,x-3,y)
    rect(x-7,y-2,14,3,ink);rect(x+1,y-2,4,2,white)
+   poly(light,X-r,Y+1,X-3,Y-2,x+1,y-6,X-6,Y+6,X-5,Y+9,o=None)
+   d.line((X+1,Y+1,x+2,y-3),white)
+   for j in range(3):rect(x-6+j*3,y-2,2,2,shade)
+   if n==0:
+    poly('#df2446',X-10,Y-4,X-6,Y-6,X-1,Y+6,x-5,y-3)
+    rect(X-5,Y+5,4,1,white)
+   if n==9:poly('#523377',X-7,Y,X+6,Y-4,X+7,Y+4,x-2,y-3)
    a=X+2;b=Y-12
    if n in (1,2,4,8):poly(hair,a,b+1,a-12,b-3,a-19,b+5,a-30,b+9+q*4,a-15,b+10,a-6,b+5,a,b+7)
    poly(skin,a-6,b,a+5,b-1,a+6,b+6,a+8,b+8,a+6,b+9,a+5,b+13,a,b+13,a-5,b+9)
@@ -76,7 +99,20 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
    poly(hair,a-6,b+9,a-9,b+3,a-7,b+3,a-10,b-3,a-5,b-2,a-4,b-(9 if n==3 else 5),a+2,b-3,a+8,b-4,a+6,b,a+9,b,a+3,b+5,a+3,b+2,a-2,b+4,a-3,b+8)
    rect(a-5,b,6,1,white)
    rect(a+1,b+5,5,1,ink)
-   if n>=4:rect(a-2,b+8,9,4,dark);rect(a,b+6,6,1,color)
+   poly(shade,a-5,b+6,a-1,b+7,a,b+11,a+4,b+12,a,b+12,a-4,b+9,o=None)
+   rect(a-3,b+6,2,3,skin);rect(a-2,b+9,1,2,white)
+   if m==12:rect(a+1,b+6,5,1,ink)
+   if m in (5,15):rect(a+3,b+10,3,2,ink)
+   if n==9:
+    poly(hair,a-6,b-4,a+4,b-4,a+8,b-1,a-2,b+6,a-4,b+15,a-10,b+10,a-9,b+1)
+    poly('#9370ca',a-7,b,a-5,b+13,a-10,b+10,a-10,b+2,o=None)
+    d.ellipse((a-14,b-5,a-6,b+3),hair,ink)
+    rect(a-9,b+2,7,2,color);rect(a-2,b+7,2,4,cyan)
+   if n in (10,11,12):
+    poly(dark,a-8,b+4,a-7,b-4,a+4,b-5,a+8,b+1,a+12,b+3,a-1,b+4)
+    rect(a-7,b,13,2,color);rect(a-1,b-3,3,4,white)
+    if n==12:rect(a-4,b+5,11,3,ink)
+   if 4<=n<=8 or n>=10:rect(a-2,b+8,9,4,dark);rect(a,b+6,6,1,color)
    if n==2:rect(x-6,y-5,11,3,skin)
    if n==1:poly(color,x-6,y-2,x-21,y+6+q*3,x-14,y+7+q*3,x,y)
    if n==8:rect(a-5,b+5,13,2,pink)
@@ -142,3 +178,91 @@ for n,c in enumerate([pink,cyan,'#ff6926']):
  from PIL import ImageChops
  glow=im.convert('RGB').point(lambda a:max(0,a-100)).filter(ImageFilter.GaussianBlur(5))
  out=ImageChops.add(im.convert('RGB'),glow);out.putalpha(im.getchannel('A'));out.save('public/st%d.png'%n)
+# Close-ups for the radio interludes
+for i,(c,h) in enumerate([(pink,'#fd772c'),('#ffb537','#26204a'),(cyan,pink),('#c58aff','#ebe7ff')]):
+ im=Image.new('RGB',(84,84),'#241837');d=ImageDraw.Draw(im)
+ for j in range(0,84,5):d.line((0,j,84,j-24),'#593875')
+ poly(c,0,84,2,70,26,58,54,59,80,74,83,84)
+ poly('#a34c5b',24,64,32,41,54,52,48,76,45,82)
+ poly('#f4a16f',21,19,59,15,63,34,61,40,67,48,61,50,59,59,52,66,34,58,20,42)
+ poly('#b55559',24,28,44,32,37,48,49,61,33,56,22,44,o=None)
+ poly('#ffcf8e',45,43,54,40,55,45,60,48,48,49,o=None)
+ poly(white,39,36,54,37,50,41,42,40)
+ rect(47,37,4,4,ink);rect(48,37,1,1,white)
+ poly(ink,36,30,53,35,54,37,41,34)
+ d.line((50,54,59,53),ink,2);rect(52,56,5,1,white)
+ poly(h,20,51,10,37,13,36,4,16,19,19,13,5,35,10,42,2,48,7,69,2,65,13,77,12,64,28,58,35,56,21,34,37,35,28,27,42,22,36)
+ poly('#533560',11,25,26,31,20,44,16,36,o=None)
+ d.line((21,16,35,19,57,11),white,2)
+ if i in (1,2):poly(h,17,13,4,4,0,43,10,30,5,60,23,30)
+ if i==3:
+  d.ellipse((3,4,31,32),h,ink)
+  poly(h,13,23,37,6,66,13,37,32,30,59,21,69,14,43)
+  poly('#9475c3',14,34,24,52,32,40,21,66,13,47,o=None)
+  rect(13,20,17,4,c)
+ if i==0:
+  poly("#874148",34,50,45,57,58,58,52,66,34,58,o=None);d.line((45,28,40,44),white)
+ if i==1:
+  poly(ink,35,34,62,34,59,43,41,43);d.line((41,36,55,36),cyan,2);rect(21,27,17,3,c)
+ if i>=2:
+  d.line((49,54,59,53),pink,2);d.line((34,34,44,37),ink,2);rect(44,45,7,1,c)
+ if i==2:poly(h,14,20,45,11,54,16,29,25,32,55,17,40)
+ rect(29,43,3,10,c)
+ poly(c,1,55,28,61,47,83,29,77,19,72,8,75)
+ d.line((7,58,28,64,43,81),white,2)
+ im.save('public/p%d.png'%i)
+def sign(x,y,label,size,col):
+ d.text((x,y),label,col,ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',size),anchor='mm')
+for n in range(3):
+ im=Image.open('public/st%d.png'%n);d=ImageDraw.Draw(im)
+ for x,w in [(0,155),(405,235)]:
+  for a in range(x,x+w-32,32):
+   rect(a,127,31,9,pink if a%64==x%64 else '#812952')
+   rect(a,136,30,2,white)
+   rect(a,140,30,32,'#321d49')
+   poly('#4f3968',a,141,a+19,141,a,164,o=None)
+   for j in range(2):
+    for k in range(5):rect(a+2+k*5,154+j*10-randint(1,4),3,6,choice([cyan,pink,'#ed9068','#9c6498']))
+    rect(a,159+j*10,30,2,ink)
+   rect(a,141,2,33,ink)
+  for a in range(x+4,x+w-26,32):
+   for j in range(28):
+    rect(a+randint(-14,14),194+randint(0,75),randint(2,18),1,choice([pink+'54',cyan+'52',white+'4a']))
+ for x in [173,377]:
+  rect(x,139,3,51,ink);rect(x-9,137,19,3,ink)
+  for y in range(146,184,6):rect(x-5,y,13,2,ink)
+ im.save('public/st%d.png'%n)
+im=Image.new('RGB',(480,270),ink);d=ImageDraw.Draw(im)
+for y in range(0,170,7):
+ for x in range(0,480,14):rect(x+y%2*6,y,13,6,choice(['#201c3a','#181934','#282443']))
+for x in range(0,480,60):
+ rect(x,0,9,180,'#131227');rect(x+1,0,2,160,'#392c50')
+ for y in range(4,163,9):rect(x+4,y,2,2,'#645074')
+ rect(x+18,66,30,79,'#53294c');sign(x+33,87,'94',16,'#f77f54')
+ rect(x+15,38,38,3,cyan)
+for y in [150,159,165]:rect(0,y,480,3,'#635a81')
+for y in range(171,270):
+ rect(0,y,480,1,(27+(y-170)//3,21+(y-170)//4,48+(y-170)//3))
+ if y in [174,182,193,210,234,265]:rect(0,y,480,2,ink)
+for x in range(-400,920,52):d.line((240+(x-240)*.24,171,x,270),ink)
+for x in range(0,480,9):rect(x,175,7,3,'#ffd072')
+for j in range(1200):
+ x=randrange(480);y=randrange(184,270);rect(x,y,randrange(1,13),1,choice(['#404364','#443460','#211f3c']))
+im.save('public/platform.png')
+im=Image.new('RGBA',(250,104));d=ImageDraw.Draw(im)
+d.rounded_rectangle((1,1,247,99),10,'#666689',ink,3)
+for y,col in [(6,'#a49ebe'),(14,'#323052'),(61,'#eb4840'),(66,'#ffb363'),(76,'#423854'),(89,ink)]:rect(4,y,240,5,col)
+for x in range(10,230,39):
+ if x in (49,166):rect(x-2,14,37,74,ink);rect(x,16,33,68,'#45405c');rect(x+16,16,1,70,ink)
+ rect(x,19,33,37,ink);rect(x+2,21,29,32,'#ffb57d')
+ for j in [8,20]:
+  a=x+j;d.ellipse((a-4,31,a+4,41),ink);poly(ink,a-6,54,a-4,42,a+4,40,a+8,54)
+ rect(x+14,21,2,34,ink)
+im.save('public/train.png')
+im=Image.new('RGBA',(128,48));d=ImageDraw.Draw(im)
+poly('#402353',1,34,6,22,25,19,44,4,80,4,98,19,124,23,126,37,1,37)
+poly('#3394bd',29,19,46,6,77,6,93,19);rect(60,6,4,15,ink)
+rect(7,24,115,3,pink);rect(108,24,16,4,white);rect(3,25,8,4,pink)
+for x in [24,98]:
+ d.ellipse((x-10,25,x+10,45),ink);d.ellipse((x-6,29,x+6,41),'#76749a');rect(x-2,33,5,4,ink)
+im.save('public/car.png')

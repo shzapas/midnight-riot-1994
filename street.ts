@@ -1,0 +1,167 @@
+import {Actor,Stage} from './combat'
+import {music,unlock} from './audio'
+import {Pads,actions} from './input'
+import {profile} from './save'
+import {art,pose,paint,index} from './streetArt'
+import {avenue,weather} from './streetLight'
+
+const canvas=document.querySelector('canvas')!,c=canvas.getContext('2d')!
+const gold='#ffd174',red='#ff4562',cyan='#50faff',ink='#080d20'
+const keys=new Set<string>(),pads=new Pads(),fingers=new Map<number,string>()
+let touch=navigator.maxTouchPoints>0,sx=0,sy=0,t=0,last=0
+let mode='choose',chosen=0,duo=true
+class Alley extends Stage {
+ get final(){return true}
+ // Combat sandbox has its own encounter and never awards campaign XP.
+ constructor(hero:number,pair:boolean){
+ super(hero,false,3,pair?(hero?0:9):undefined,3)
+ this.enemies=[new Actor(3,744,451)]
+ const e=this.enemies[0];e.face=-1;e.max=e.hp=pair?620:360
+ this.intro=0;this.box=0;this.hero.x=226;this.hero.y=451
+ if(pair){this.players[1].x=433;this.players[1].y=491}
+ }
+}
+let game=new Alley(0,true)
+const wind=[0,0],order=[0,0]
+function begin(){
+ game=new Alley(chosen,duo);wind.fill(0);order.fill(0);clear();mode='fight'
+}
+function clear(){keys.clear();fingers.clear();sx=sy=0}
+function command(k:string){
+ unlock()
+ if(k==='escape'){
+ if(mode==='fight')mode='pause'
+ else if(mode==='pause')mode='fight'
+ else if(mode==='choose')location.search=''
+ else mode='choose'
+ clear();return
+ }
+ if(mode==='choose'){
+ if(['a','d','arrowright','arrowleft'].includes(k)){chosen=chosen?0:9;game=new Alley(chosen,duo)}
+ if(k==='2'||k==='l'){duo=!duo;game=new Alley(chosen,duo)}
+ }
+ if(['enter','j'].includes(k)&&mode!=='fight'){
+ if(mode==='pause')mode='fight'
+ else if(mode==='result'){mode='choose';game=new Alley(chosen,duo)}
+ else begin()
+ }
+}
+onkeydown=e=>{if(e.repeat)return;let k=e.key.toLowerCase();command(k);keys.add(k)}
+onkeyup=e=>keys.delete(e.key.toLowerCase())
+const loseFocus=()=>{clear();if(mode==='fight')mode='pause'}
+onblur=loseFocus
+document.onvisibilitychange=()=>{if(document.hidden)loseFocus()}
+oncontextmenu=e=>e.preventDefault()
+const buttons=()=>Array.from('ABCXYZ',(name,i)=>({x:788+(i%3-1)*94,y:i<3?471:382,name,k:actions[profile.pads[0].bind[i]]}))
+canvas.onpointerdown=canvas.onpointermove=e=>{
+ const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*960/b.width,y=(e.clientY-b.top)*540/b.height
+ if(e.type==='pointerdown'){
+ unlock();canvas.setPointerCapture(e.pointerId);if(e.pointerType==='touch')touch=true
+ if(y<95&&x>838){command('escape');return}
+ if(mode!=='fight'){command(mode==='choose'&&y>430?(x<328?'a':x<617?'2':'enter'):'enter');return}
+ if(x<288&&!Array.from(fingers.values()).includes('stick'))fingers.set(e.pointerId,'stick')
+ else for(const b of buttons())if(Math.hypot(b.x-x,b.y-y)<44){fingers.set(e.pointerId,b.k);break}
+ }
+ if(fingers.get(e.pointerId)==='stick'){
+ sx=Math.min(1,Math.max(-1,(x-115)/58));sy=Math.min(1,Math.max(-1,(y-429)/58))
+ }
+}
+canvas.onpointercancel=canvas.onpointerup=canvas.onlostpointercapture=e=>{
+ if(fingers.get(e.pointerId)==='stick')sx=sy=0;fingers.delete(e.pointerId)
+}
+function down(i:number,k:string){
+ return pads.held[i].has(k)||(i?keys.has(({'a':'arrowleft','d':'arrowright','w':'arrowup','s':'arrowdown','j':'1','l':'2','k':'3','g':'4','b':'5',' ':'6'} as Record<string,string>)[k]):keys.has(k)||Array.from(fingers.values()).includes(k))
+}
+function motion(i:number):[number,number,boolean]{
+ return [(!i&&sx)||pads.axes[i][0]||+down(i,'d')-+down(i,'a'),(!i&&sy)||pads.axes[i][1]||+down(i,'s')-+down(i,'w'),down(i,'b')]
+}
+function tick(){
+ pads.poll(duo&&mode==='fight',k=>{if(mode!=='fight'||k==='escape')command(k)})
+ if(mode==='pause')return
+ t++
+ if(mode!=='fight')return
+ game.step(...motion(0),motion(1))
+ if(game.state!=='fight'){mode='result';clear();return}
+ if(game.stop)return
+ const orders=game.players.map((a,i)=>{
+ if(a.hp<=0||a.lock){wind[i]=0;return []}
+ if(wind[i]>0)return --wind[i]===0?[order[i]]:[]
+ if(down(i,'shift')||down(i,'l')&&down(i,'b'))return [11]
+ if(down(i,' '))return [15]
+ if(down(i,'g'))return [8]
+ if(!a.air&&down(i,'l'))return [3]
+ if(down(i,'j')||down(i,'k')){
+ order[i]=down(i,'k')?5:4
+ wind[i]=a.air?2:order[i]===5?7:a.id===9?3:5
+ }
+ return []
+ })
+ game.actions(orders)
+}
+function label(s:string,x:number,y:number,size:number,color='white',align:CanvasTextAlign='center'){
+ c.font='italic 900 '+size+'px DejaVu Sans,sans-serif';c.textAlign=align;c.lineWidth=4;c.strokeStyle=ink;c.strokeText(s,x,y);c.fillStyle=color;c.fillText(s,x,y)
+}
+function rect(x:number,y:number,w:number,h:number,color:string){c.fillStyle=color;c.fillRect(x,y,w,h)}
+function round(x:number,y:number,r:number,color:string){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+function hud(a:Actor,x:number,name:string,color:string,power:number){
+ rect(x,16,260,65,'#080d20ec');rect(x,16,4,65,color)
+ const n=index(a)
+ c.drawImage(art[n],[91,99,93][n],515,85,85,x+5,18,61,61)
+ label(name,x+74,41,17,color,'left')
+ rect(x+74,49,174,11,'#36283c');rect(x+74,49,174*Math.max(0,a.hp)/a.max,11,color)
+ if(power>=0)rect(x+74,66,174*power/100,5,gold)
+ else for(let j=0;j<12;j++)rect(x+74+j*14,66,10,5,j<Math.ceil(a.hp*12/a.max)?color:'#392140')
+}
+function draw(){
+ c.save()
+ if(game.shake&&mode==='fight')c.translate(Math.sin(t*7)*game.shake*.62,0)
+ avenue(c,game.camera,t)
+ const actors=[...game.enemies,...game.players].sort((a,b)=>a.y-b.y)
+ const frames=actors.map(a=>{
+ const i=game.players.findIndex(p=>p===a),w=wind[i]||0
+ return pose(a,!w?0:a.air?8:order[i]===5?w>4?18:19:w>2?13:14)
+ })
+ actors.forEach((a,i)=>{
+ paint(c,a,frames[i],true)
+ c.fillStyle='#070323bc';c.beginPath();c.ellipse(a.x,a.y-2,64-a.z*.31,9,0,0,Math.PI*2);c.fill()
+ })
+ actors.forEach((a,i)=>{
+ paint(c,a,frames[i])
+ const j=game.players.findIndex(p=>p===a)
+ if(j>=0&&duo&&mode==='fight')label(a.hp<=0?'Y +':'P'+(j+1),a.x,Math.max(108,a.y-188-a.z),14,j?cyan:red)
+ })
+ weather(c,t)
+ for(const [x,y,vx,vy,life] of game.particles){
+ c.strokeStyle=life>10?'#ffffdd':gold;c.lineWidth=life>8?3:1;c.beginPath();c.moveTo(x,y);c.lineTo(x-vx*1.7,y-vy*1.7);c.stroke()
+ }
+ c.restore()
+ game.players.forEach((p,i)=>{
+ hud(p,18+i*273,'P'+(i+1)+'   '+(p.id?'MISTY':'AXEL')+'   ×'+p.lives,i?cyan:red,p.energy)
+ if(p.combo>1)label(p.combo+' HITS',85+i*273,112,23,gold)
+ })
+ if(game.enemies[0])hud(game.enemies[0],629,'RAZE',gold,-1)
+ label(mode==='fight'?'Ⅱ':'×',922,61,30)
+ if(mode==='choose'){
+ rect(0,0,960,90,'#080e20');label('MIDNIGHT RIOT   /   STREET LEGENDS',480,43,29,gold)
+ label('1.3.0-dev    •    RAINFALL AVENUE',480,70,15,cyan);label('×',922,61,30)
+ rect(0,444,960,96,'#070920ed')
+ label('◀  '+(chosen?'MISTY':'AXEL')+'  ▶',175,485,23,red)
+ label('2  /  '+(duo?'ВДВОЁМ':'СОЛО'),480,485,22,cyan)
+ label('ENTER   /   В БОЙ',775,485,23,gold)
+ label('P1    WASD   J L K   G B SPACE               P2    ← ↑ ↓ →    1 2 3    4 5 6',480,522,16)
+ }else if(mode!=='fight'){
+ rect(0,164,960,135,'#070920df');label(mode==='pause'?'ПАУЗА':game.state==='won'?'УЛИЦА СВОБОДНА':'ПОРАЖЕНИЕ',480,223,40,gold)
+ label(mode==='pause'?'ENTER   /   ПРОДОЛЖИТЬ':'ENTER   /   К ВЫБОРУ',480,270,18,cyan)
+ }else if(touch){
+ c.save();c.globalAlpha=profile.pads[0].opacity;round(115,429,78,ink);round(115+sx*47,429+sy*47,31,cyan)
+ for(const b of buttons()){round(b.x,b.y,42,ink);round(b.x,b.y,39,down(0,b.k)?red:'#244766');label(b.name,b.x,b.y+9,24)}c.restore()
+ }
+}
+function frame(now:number){
+ if(now-last>100)last=now-17
+ while(now-last>=1000/60){tick();last+=1000/60}
+ draw();requestAnimationFrame(frame)
+}
+music(()=>mode==='result'?4:1,()=>game.hero.combo,()=>game.beat)
+if(new URLSearchParams(location.search).has('qa'))Object.assign(window,{read:()=>({stage:game,mode,time:t,wind,sx,sy})})
+Promise.all(art.map(img=>img.decode())).then(()=>requestAnimationFrame(frame))

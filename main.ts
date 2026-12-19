@@ -44,6 +44,7 @@ const unlocked=(skin:number)=>!skin||(skin===1?!!(profile.done||profile.coins):!
 function outfit(i:number){if(i<0)return 0;return mode==='wardrobe'?preview:profile.skins[i]||0}
 function face(i:number){return outfit(i)?asset('face'+i+'-'+outfit(i)):images[19+i]}
 function select(k:string,slot=0){
+ if(mode==='menu'&&k==='f3'){location.search='?street';return}
  boot=0
  if(mode==='play'&&stage.intro&&k==='enter'){stage.intro=0;return}
  if(mode==='menu'&&k==='t'){duo=false;district=0;mode='map';return}
@@ -118,6 +119,7 @@ function pointer(e:PointerEvent){
  let b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*960/b.width,y=(e.clientY-b.top)*540/b.height
  if(points.get(e.pointerId)==='stick'){sx=Math.max(-1,Math.min(1,(x-130)*config.sensitivity/62));sy=Math.max(-1,Math.min(1,(y-424)*config.sensitivity/62));if(config.dpad){sx=Math.round(sx);sy=Math.round(sy)}return}
  if(e.type!=='pointerdown')return
+ if(mode==='menu'&&y>490&&x>300&&x<660){select('f3');return}
  unlock();canvas.setPointerCapture(e.pointerId)
  if(e.pointerType==='touch')touch=true
  if(mode==='menu'&&y>397&&y<448&&x<320){select('t');return}
@@ -322,7 +324,7 @@ function draw(){
  txt('Одна ночь. Один город. Никаких правил.',480,316,21)
  panel(215,340,310,54,pink);txt('▶   СОЛО',370,377,27,gold);panel(550,340,234,54);txt('2   ВДВОЁМ',666,377,24,blue)
  txt(checkpoint()?'C   ПРОДОЛЖИТЬ':'ENTER   /   ИГРАТЬ',480,427,18,blue)
- txt('S   НАСТРОЙКИ',480,471,18);txt('1.2',61,515,15);txt('BEST  '+(localStorage.best||0),865,515,16,gold)}
+ txt('S   НАСТРОЙКИ',480,471,18);txt('1.3.0-dev',75,515,15);txt('F3   •   STREET LEGENDS',480,515,16,blue);txt('BEST  '+(localStorage.best||0),865,515,16,gold)}
  if(mode==='pick'){
  txt((picking2?'P2':duo?'P1':'')+'  ВЫБЕРИ БОЙЦА',480,54,34)
  for(let i=0;i<4;i++){let x=120+i*240,col=i===(picking2?id2:id)?gold:'#756f92'

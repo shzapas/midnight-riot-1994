@@ -1,0 +1,49 @@
+export const ids=[0,1,2,9]
+export const padDefaults=()=>({dpad:false,size:1,opacity:.7,bind:[0,1,2,3,4,5],sensitivity:1})
+type Controls=ReturnType<typeof padDefaults>
+export type Checkpoint={id:number,second?:number,district:number,wave:number,score:number,ticks:number,peak:number,found:boolean,rescued:boolean,roof?:boolean}
+const empty=()=>({schema:12,xp:{} as Record<number,number>,pads:[padDefaults(),padDefaults()],volume:[4,6],checkpoint:null as Checkpoint|null,done:0,awards:0,missions:0,skins:[0,0,0,0],fx:[0,0,0,0],records:[0,0,0],runs:[0,0],difficulty:1,quality:1,crt:0,coins:0})
+const number=(n:unknown,max=1e9)=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<=max
+const list=(v:any,n:number,max:number)=>Array.isArray(v)&&v.length===n&&v.every(x=>number(x,max))
+function validPad(p:Controls){
+ return p&&typeof p.dpad==='boolean'&&list(p.bind,6,5)&&new Set(p.bind).size===6&&
+ [p.opacity,p.size,p.sensitivity].every(Number.isFinite)&&p.opacity>=.24&&p.opacity<=1&&p.size>=.74&&p.size<=1.17&&p.sensitivity>=.5&&p.sensitivity<=2
+}
+function validPoint(c:Checkpoint){
+ return c&&ids.includes(c.id)&&(c.second===undefined||ids.includes(c.second))&&number(c.district,3)&&number(c.wave,c.district<2?3:4)&&
+ [c.ticks,c.score,c.peak].every(n=>number(n))&&[c.found,c.rescued,c.roof??false].every(v=>typeof v==='boolean')
+}
+export function parse(raw:string){
+ const v=JSON.parse(raw)
+ if(v?.schema!==12||!v.xp||Array.isArray(v.xp)||typeof v.xp!=='object'||!Object.keys(v.xp).every(k=>ids.map(String).includes(k)&&number(v.xp[k]))||
+ !Array.isArray(v.pads)||v.pads.length!==2||!v.pads.every(validPad)||!list(v.volume,2,10)||!list(v.skins,4,2)||!list(v.fx,4,2)||!list(v.records,3,1e9)||!list(v.runs,2,1e9)||
+ !number(v.difficulty,3)||!number(v.quality,2)||!number(v.crt,2)||!number(v.done,15)||![v.awards,v.missions,v.coins].every(n=>number(n))||
+ !(v.checkpoint===null||validPoint(v.checkpoint)))throw Error('Файл повреждён или несовместим')
+ return v as ReturnType<typeof empty>
+}
+function old(k:string){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
+export function load(){
+ for(let key of ['riot12','riot12.last'])try{return parse(localStorage.getItem(key)||'')}catch{}
+ let data=empty()
+ for(let id of ids){const n=old('riotXP')?.[id];if(number(n))data.xp[id]=n}
+ const p={...padDefaults(),...old('riotPad')}
+ if(validPad(p))data.pads[0]=p
+ const volume=old('riotVolume');if(list(volume,2,10))data.volume=volume
+ for(let k of ['riot11','riot']){
+ const v=old(k)
+ if(v){const c={ticks:0,peak:0,found:false,rescued:false,...v,district:v.metro?1:0}
+ if(validPoint(c)){data.checkpoint=c;break}}
+ }
+ return data
+}
+export const profile=load()
+export function persist(){
+ const raw=JSON.stringify(profile)
+ parse(raw)
+ try{
+ const prev=localStorage.getItem('riot12')
+ if(prev){try{parse(prev);localStorage.setItem('riot12.last',prev)}catch{}}
+ localStorage.setItem('riot12',raw)
+ return true
+ }catch{return false}
+}

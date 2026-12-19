@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict')
+let store={riot:'{"id":2,"wave":3,"score":999}',riotPad:'{',riotXP:'{"2":230}'}
+global.localStorage={getItem:k=>store[k],setItem:(k,v)=>store[k]=v}
+const {profile,parse,persist,load}=require(process.argv[2]+'/save.js')
+assert.equal(profile.checkpoint.score,999)
+store.riot11='{"id":9,"wave":2,"metro":true,"score":1122}'
+assert.equal(load().checkpoint.district,1)
+assert.equal(profile.xp[2],230)
+persist();profile.coins=4;persist();assert.equal(load().coins,4)
+store.riot12='bad';assert.equal(load().coins,0)
+assert.throws(()=>parse('{"schema":12}'))
+assert.throws(()=>parse(JSON.stringify({...profile,volume:[40,0]})))
+assert.deepEqual(parse(JSON.stringify(profile)),profile)
+console.log('save migration, validation and fallback passed')

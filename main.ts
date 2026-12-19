@@ -1,3 +1,4 @@
+import {Arcade,titles as games} from './arcade'
 import {profile,persist,parse} from './save'
 import {Pads,actions} from './input'
 import {Actor,Stage,campaign} from './combat'
@@ -21,7 +22,18 @@ function checkpoint(){return profile.checkpoint}
 function launch(){
  metro=district===1;stage=new Stage(heroes[id],metro,lvl(heroes[id]),duo?heroes[id2]:undefined,lvl(heroes[id2]),profile.difficulty,district,roof);mode='play';release()
 }
+let cabinet=0,arc=new Arcade(0),arcReturn='menu'
 function select(k:string,slot=0){
+ if((mode==='menu'||mode==='pause')&&k==='m'&&mode==='menu'||(mode==='menu'||mode==='pause')&&k==='f'){
+ arcReturn=mode;mode='hall';release();return}
+ if(mode==='hall'){
+ if(k==='escape')mode=arcReturn
+ if(k==='a'||k==='arrowleft')cabinet=(cabinet+2)%3
+ if(k==='d'||k==='arrowright')cabinet=(cabinet+1)%3
+ if(k==='enter'||k==='j'){arc=new Arcade(cabinet);mode='arcade';release()}
+ return}
+ if(mode==='arcade'){if(k==='escape'||arc.over&&['enter','j'].includes(k)){mode='hall';release()}return}
+
  if(mode==='menu'&&k==='2'){duo=true;joining=picking2=false;mode='pick';return}
  if(mode==='menu'&&['enter','j'].includes(k))duo=joining=picking2=false
  if(mode==='play'&&!duo&&!stage.enemies.length&&k==='2'){joining=picking2=true;mode='pick';release();return}
@@ -63,7 +75,10 @@ function pointer(e:PointerEvent){
  unlock();canvas.setPointerCapture(e.pointerId)
  if(e.pointerType==='touch')touch=true
  if(x>860&&y<70){select('escape');return}
- if(mode==='play'){
+ if(mode==='menu'&&y>449&&x<320||mode==='pause'&&y>462){select('f');return}
+ if(mode==='hall'){cabinet=Math.min(2,Math.floor(x/320));select('enter');return}
+ if(mode==='arcade'&&arc.over){select('enter');return}
+ if(mode==='play'||mode==='arcade'){
  if(x<333&&![...points.values()].includes('stick')){points.set(e.pointerId,'stick');pointer(e)}
  else for(let [a,b,,k] of buttons())if(Math.hypot(x-a,y-b)<46*config.size){points.set(e.pointerId,k);select(k);break}
  return}
@@ -94,6 +109,7 @@ function tick(){
  time++
  pads.poll(duo||picking2,(k,i)=>{unlock();select(mode!=='play'&&k==='j'?'enter':k,i)})
  pad=pads.held[0]
+ if(mode==='arcade'){arc.tick(sx||pads.axes[0][0]||+(held('d')||held('arrowright'))-+(held('a')||held('arrowleft')),sy||pads.axes[0][1]||+(held('s')||held('arrowdown'))-+(held('w')||held('arrowup')),held('j'),held('b'));return}
  if(mode!=='play')return
  const pressed=(i:number,k:string)=>pads.held[i].has(k)||(i===0?held(k):keys.has(p2[profile.pads[1].bind.indexOf(actions.indexOf(k))]))
  const motion=(i:number):[number,number,boolean]=>{
@@ -172,7 +188,21 @@ function draw(){
  }
  c.restore()
  if(mode!=='play')box(0,0,960,540,'#09082290')
+ if(mode==='hall'){
+ txt('MIDNIGHT  •  ARCADE',480,84,38,gold)
+ games.forEach((v,i)=>{let x=160+i*320,col=i===cabinet?gold:blue;panel(x-145,128,290,271,col)
+ txt(v,x,187,21,col);txt(['▲ ▲ ▲','✦ ✧ ✦','VS'][i],x,264,48,pink);txt('HI   '+profile.records[i],x,325,24);txt(i===cabinet?'▶  START':'INSERT COIN',x,371,18,col)})
+ txt('◀  ▶   ENTER    •    ESC / START    НАЗАД',480,474,20)
+ }
+ if(mode==='arcade'){
+ arc.draw(c,sprite);txt(games[cabinet],220,49,26,blue);txt(arc.points+'    '+Math.ceil(((cabinet===0?1860:2700)-arc.clock)/60)+' s',674,49,25,gold)
+ txt('START',897,49,16)
+ if(touch)padView()
+ if(arc.over){panel(215,160,530,190);txt(arc.won?'VICTORY':'GAME OVER',480,224,40,gold);txt(arc.points+'  •  '+(arc.points>=100?'+1 ◆':'')+'  ENTER',480,294)}
+ }
+ if(mode==='pause')txt('F  •  АВТОМАТЫ',480,515,18,blue)
  if(mode==='menu'){
+ txt('F  •  АВТОМАТЫ',190,471,18,blue)
  txt('◆   1 9 9 4   ◆',480,64,29,gold)
  c.save();c.translate(480,0);c.transform(1,0,-.17,1,30,0)
  for(let i=9;i>=0;i-=3){txt('MIDNIGHT',0,157+i,97,i?'#383775':blue);txt('RIOT',0,276+i,146,i?'#932452':pink)}
@@ -200,7 +230,7 @@ music(()=>mode==='won'?4:mode!=='play'?0:stage.final?3:stage.metro?2:1,()=>stage
 let last=0
 function loop(now:number){if(now-last>100)last=now-17;while(now-last>=1000/60){tick();last+=1000/60}draw();requestAnimationFrame(loop)}
 Promise.all(images.map(a=>a.decode())).then(()=>requestAnimationFrame(loop))
-if(location.search==='?qa')Object.assign(window,{read:()=>({mode,time,stage,id,duo,id2,picking2,sx,sy,sound:soundState(),xp,config,loaded:images.every(a=>a.naturalWidth)})})
+if(location.search==='?qa')Object.assign(window,{read:()=>({arc,cabinet,profile,mode,time,stage,id,duo,id2,picking2,sx,sy,sound:soundState(),xp,config,loaded:images.every(a=>a.naturalWidth)})})
 function scenery(underground:boolean,n:number,hx:number){
  if(underground){
  c.drawImage(images[23],0,0,960,540)

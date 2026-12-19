@@ -24,6 +24,7 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
   for f in range(8):
    im=Image.new('RGBA',(96,80));d=ImageDraw.Draw(im)
    t=f/7;s=sin(t*pi);q=sin(f*pi/4);p=min(1,s*1.35)
+   if m in (4,5,6,7,8,9,15):p=[0,-.12,.33,1,.96,.65,.25,0][f]
    skin='#f79766' if n not in (3,5,8) else '#ac5454'
    shade='#763046';dark='#28214d';light='#51487c'
    hair=['#e56325',ink,'#ff377a','#a7ff32',ink,ink,'#6789aa',white,white,"#ede6ff",ink,ink,"#aaebff",ink,pink,cyan,ink,white,ink][n]
@@ -35,14 +36,28 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
    if n==9:
     y+=5+2*q;lean+=4
     if m in (6,15,7):kick=True;lean-=17*s;y-=11*s
-   if m==13:lean=-18*t;y+=20*t
-   X=x+lean;Y=y-18+(12*t if m==13 else 0)
+   if m in (4,5,6,8,9,15):
+    x+=[0,-3,-1,4,5,4,2,0][f]
+    y+=[0,3,2,-1,-1,0,1,0][f]
+   if m==16:y+=3*q;lean+=2*q
+   if m==8:lean+=4*p
+   if m==9:lean-=14*p
+   if m==3:lean-=6*s;y+=4*sin(3*pi*t)
+   if m==13:lean=-21*t;y+=26*t
+   if m==14:lean-=15*(1-t);y+=19*(1-t)
+   if n==0:y-=2
+   if n==2:y+=2
+   if n==1 and m==0:y+=q;lean-=4
+
+   X=x+lean;Y=y-18+(22*t if m==13 else 0)
    for i in [1,-1]:
     a=x+i*[16,19,12,17,14,18,14,19,20,20,14,17,18,16,19,21,14,20,22][n];b=73
     if walk:a=x+i*q*(16 if m==1 else 21);b-=max(0,i*cos(f*pi/4))* (7 if m==1 else 15)
     if m in (3,7):b-=s*(14+i*4)
-    if kick and i==1:a+=26*p;b-=47*p
+    if kick and i==1:a=min(84,a+25*p);b-=47*p
     if n in (9,18) and m in (6,7,15) and i<0:a-=16*s;b-=24*s
+    if m==13:a+=t*16;b-=t*(6+5*i)
+    if m==3:a+=s*7*i
     if m==11:a-=i*7*p
     k=(x+a)/2+5+(5*s if kick else 0);j=(y+b)/2-(8*s if kick or m==3 else 1)
     limb(x+i*3,y,k,j,r*.72,dark,light)
@@ -51,6 +66,8 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
     rect(k-3,j,6,2,color);rect(k-2,j-1,4,1,white)
     rect(a-3,b-6,7,2,ink);rect(a-2,b-6,5,1,color)
     poly(dark,a-4,b-4,a+3,b-4,a+5,b-1,a+10,b+1,a+10,b+4,a-5,b+4)
+    d.line((a-3,b-3,a+2,b-2),white)
+    rect(a+3,b-1,2,2,ink)
     rect(a-4,b+2,14,1,white);rect(a,b-2,4,2,color)
    def arm(i):
     u=X+i*(r-2);v=Y+3;e=u+i*5;g=v+12;h=u+10;k=v+4+q
@@ -64,17 +81,27 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
     if n==9 and m==15:h-=i*18*s;k-=i*19*s
     if walk:h+=i*q*10;k+=10
     if m in (4,6,8,9,15) and (i==(-1 if m==4 else 1) or m>=8):
-     h+=(X+40-h)*p;k-=p*(5+i*3+(14 if m==15 else 0));e+=(X+19-e)*p;g-=12*p
+     h+=(min(89,X+34)-h)*p;k-=p*(5+i*3+(14 if m==15 else 0));e+=(X+19-e)*p;g-=12*p
+    if m==9:h-=27*p;k-=12*p
+    if m==8:h-=7*p;k+=7*p
+    if m==13:h-=14*t;k-=3*t
     if m in (10,16):h=X+11+i*3;k=Y-7+q-(12 if m==16 else 0);g-=5
+    if m==16:h+=i*(10+q*4);k+=6+4*i
     if kick or m in (12,13):h-=20*p;k+=8*p
+    k=max(6,min(73,k));h=max(6,min(89,h))
     limb(u,v,e,g,r*.55,shade,skin)
     limb(e,g,h,k,4,shade if n<9 else dark,skin if n<9 else color)
     rect(e-2,g-2,4,1,white)
     rect(e-2,g+1,4,2,shade)
     poly(color,u-5,v-3,u,v-6,u+5,v-3,u+6,v+4,u-4,v+6,u-6,v)
     rect(u-3,v-3,6,1,white)
+    poly(shade,u-4,v,u+2,v+3,u+5,v,u+4,v+5,u-3,v+4,o=None)
+    d.line((u-5,v-2,u-5,v+2),cyan)
+    d.line((u-2,v-1,u+1,v+1),white)
     poly(color,h-5,k,h-3,k-5,h+3,k-5,h+5,k,h+2,k+4,h-4,k+4)
-    rect(h-2,k-4,5,2,white)
+    rect(h-2,k-4,5,2,white);rect(h-2,k+2,5,1,shade)
+    d.line((h+1,k-2,h+4,k-1),dark)
+    rect(h-4,k-2,1,4,white)
    if n==8:
     poly('#8c1444',X-10,Y-4,x-26,y+25+q*3,x-12,y+20,x-5,y+24,x+6,y-2)
     poly(pink,X-11,Y-4,x-24,y+22,x-15,y+16,X,Y)
@@ -93,12 +120,27 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
     poly('#df2446',X-10,Y-4,X-6,Y-6,X-1,Y+6,x-5,y-3)
     rect(X-5,Y+5,4,1,white)
    if n==9:poly('#523377',X-7,Y,X+6,Y-4,X+7,Y+4,x-2,y-3)
+   if n in (0,1,2,9):
+    poly('#171635',X-4,Y+2,X+1,Y+4,X+7,Y+1,x+6,y-3,x-3,y-3)
+    poly(light,X-3,Y+4,X+1,Y+6,X+5,Y+3,X+4,Y+8,X-3,Y+9,o=None)
+    d.line((X-3,Y+3,X+1,Y+6,X+6,Y+2),color)
+    d.line((X+6,Y+5,x+6,y-5),white)
+    for j in [0,1]:rect(x-1,y-9+j*3,5,1,light)
    a=X+2;b=Y-12
    if n in (1,2,4,8):poly(hair,a,b+1,a-12,b-3,a-19,b+5,a-30,b+9+q*4,a-15,b+10,a-6,b+5,a,b+7)
    poly(skin,a-6,b,a+5,b-1,a+6,b+6,a+8,b+8,a+6,b+9,a+5,b+13,a,b+13,a-5,b+9)
    rect(a+2,b+6,4,1,white);rect(a+4,b+6,1,2,ink);rect(a+3,b+10,3,1,shade)
    poly(hair,a-6,b+9,a-9,b+3,a-7,b+3,a-10,b-3,a-5,b-2,a-4,b-(9 if n==3 else 5),a+2,b-3,a+8,b-4,a+6,b,a+9,b,a+3,b+5,a+3,b+2,a-2,b+4,a-3,b+8)
    rect(a-5,b,6,1,white)
+   d.line((a-7,b-2,a-4,b+2,a-1,b),cyan if n in (1,9) else white)
+   if n==0:
+    poly('#b7322d',a-8,b+3,a-10,b-6,a-5,b-3,a-4,b+1,o=None)
+    d.line((a-8,b-4,a-3,b-1,a+4,b-3),white)
+   if n==2:
+    poly(hair,a-6,b-4,a-17,b-8+q*2,a-31,b+3+q*5,a-17,b+1+q*2,a-8,b+4)
+    rect(a-12,b-3,3,6,cyan)
+   d.line((a+1,b+7,a+4,b+8),white)
+   rect(a+4,b+9,2,1,shade)
    rect(a+1,b+5,5,1,ink)
    poly(shade,a-5,b+6,a-1,b+7,a,b+11,a+4,b+12,a,b+12,a-4,b+9,o=None)
    rect(a-3,b+6,2,3,skin);rect(a-2,b+9,1,2,white)
@@ -313,3 +355,26 @@ rect(7,24,115,3,pink);rect(108,24,16,4,white);rect(3,25,8,4,pink)
 for x in [24,98]:
  d.ellipse((x-10,25,x+10,45),ink);d.ellipse((x-6,29,x+6,41),'#76749a');rect(x-2,33,5,4,ink)
 im.save('public/car.png')
+for n in range(3):
+ im=Image.open('public/st%d.png'%n);d=ImageDraw.Draw(im)
+ for x in [9,449]:
+  for y in [35,74]:
+   for i in range(2):
+    d.line((x,y-32+i,x+84,y+7+i),ink,2)
+   for i in range(18):rect(x+i*5,y-30+int(i*2.15),6,1,'#886488')
+   for i in range(24):rect(x+5*i,y-6,2,16,ink)
+   rect(x,y-6,120,2,ink);rect(x,y+9,120,4,ink);rect(x,y+10,120,1,'#9b6681')
+ for x in [162,384]:
+  rect(x-9,43,23,85,ink);rect(x-6,45,17,81,'#7d244b')
+  rect(x-5,47,15,77,ink)
+  for j,l in enumerate(['OPEN','LIVE','TAPE'][n]):sign(x+2,57+j*19,l,16,cyan if x>200 else pink)
+ for x in [30,110,429,542]:
+  rect(x,142,24,44,ink);rect(x+2,144,20,19,'#234482')
+  d.line((x+3,156,x+17,145),cyan,2)
+  rect(x+2,164,20,2,pink);rect(x+18,160,1,7,white)
+ for x in [6,246,550]:
+  for j in range(13):d.line((x+j*5,201,x+j*5+17,211),ink,3)
+ for i in range(200):
+  x=choice([156,381])+randint(-17,17);y=randint(194,269)
+  rect(x,y,randint(2,11),1,choice([pink,cyan])+'65')
+ im.save('public/st%d.png'%n)

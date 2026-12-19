@@ -169,7 +169,7 @@ function draw(){
  if(g.wave===2&&!g.found)txt('◆',286,486+Math.sin(time/9)*4,32,blue)
  if(g.shock>0){for(let i=0;i<42;i++)box(320+i*10,450+Math.sin(i*2+time)*14,12,5,blue)}
  if(g.box===1&&g.district===2){box(488,417,82,42);box(476,405,104,14,pink);for(let i=0;i<4;i++)box(493+i*20,389,8,16,blue)}
- else if(g.box===1){panel(499,402,62,60,gold);txt(g.metro?'⚡':'╳',530,445,36,gold)}
+ else if(g.box===1){panel(499,402,62,60,gold);for(let y=409;y<461;y+=9){box(506,y,53,7,'#65343b');box(506,y,53,1,'#da8854')}txt(g.metro?'⚡':'╳',530,445,36,gold)}
  if(g.box===2){box(509,429,42,32,'white');txt('+',530,457,29,pink)}
  for(let a of [...g.enemies,...g.players].sort((a,b)=>a.y-b.y)){
  c.fillStyle='#08051dba';c.beginPath();c.ellipse(a.x+Math.sin(time/65)*11,a.y,58-a.z*.3,10,0,0,7);c.fill()
@@ -193,6 +193,7 @@ function draw(){
  if(h.move===15&&h.lock>0){
  c.save();c.strokeStyle=[[pink,gold,blue,'#d3a1ff'][heroes.indexOf(h.id)],'#fc842d','#65ffbd'][profile.fx[heroes.indexOf(h.id)]];c.lineWidth=7;c.globalAlpha=h.lock/32
  for(let j=0;j<4;j++){c.beginPath();c.ellipse(h.x,h.y-65-h.z,38+h.age*6,33+h.age*2,j*.8,time/6,time/6+4);c.stroke()}c.restore()}
+ if(g.final&&g.district>=2)txt('PHASE '+g.phase,480,100,14,gold)
  if(g.flashTime>0)txt(g.flash,480,184,26,blue)
  if(!g.enemies.length&&mode==='play')txt(duo?'ОБА ➜':'2  +P2     ➜',793,235,26,gold)
  if(g.intro){
@@ -254,7 +255,8 @@ function draw(){
  txt('+'+g.reward+' XP    LV '+lvl(h.id)+'    •    КАСКАД ОТКРЫТ',480,365,22,blue);txt((g.rescued?'SOS ✓   ':'')+(g.found?'◆ ✓   ':'')+(g.peak>=6?'6 HITS ✓  ':'')+(g.ticks<3600?'60 s ✓':''),480,405,20,gold)}}
  if(crt)for(let y=0;y<540;y+=3)box(0,y,960,1,'#0004')
 }
-music(()=>mode==='won'?4:mode!=='play'?0:stage.final?3:stage.metro?2:1,()=>stage.combo)
+music(()=>mode==='arcade'?9+cabinet:mode==='won'?4:mode!=='play'?0:stage.final?[3,3,7,8][stage.district]:[1,2,5,6][stage.district],
+ ()=>mode!=='play'?0:!stage.enemies.length?-1:Math.max(...stage.players.map(p=>p.combo),stage.phase===3?8:0),()=>stage.beat)
 let last=0
 function loop(now:number){if(now-last>100)last=now-17;while(now-last>=1000/60){tick();last+=1000/60}draw();requestAnimationFrame(loop)}
 Promise.all(images.map(a=>a.decode())).then(()=>requestAnimationFrame(loop))
@@ -277,10 +279,12 @@ function scenery(underground:boolean,n:number,hx:number){
  for(let i=0;i<3;i++){let p=new Actor([1,4,6][i],(time*.55+i*347)%1100-80,365);p.move=1;sprite(p,.48)}
  c.drawImage(images[25],x,291,245,92)
  c.globalAlpha=.2;c.translate(x,414);c.scale(1,-.38);c.drawImage(images[25],0,0,245,92);c.restore()
+ box(266,225,19,57);for(let l=0;l<3;l++)circle(275,237+16*l,6,Math.floor(time/115)%3===l?[pink,gold,blue][l]:'#272536')
+ for(let j=0;j<20;j++){let i=(j*31+Math.floor(time/90))%21;box(263+i*14,289-j%6*16,6,5,'#ffdea074')}
  if(time%157<8)box(0,181,232,69,'#ff289644')
- for(let i=0;i<155;i++)box((i*73+960-time*2%960)%960,(i*193+time*8)%540,1,11,'#ccddff60')
+ for(let i=0;i<[60,155,240][profile.quality];i++)box((i*73+960-time*2%960)%960,(i*193+time*8)%540,1,11,'#ccddff60')
  }
- for(let i=0;i<38;i++){
+ for(let i=0;i<[10,38,64][profile.quality];i++){
  let t=(time+i*17)%123
  circle((i%2?804:208)+18*Math.sin(t*.04+i),386-t*.87,5+t/5,'rgba(188,214,255,'+(.065*(1-t/123))+')')
  }

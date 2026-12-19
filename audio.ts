@@ -33,12 +33,20 @@ export function tone(hz:number,d=.1,m=1,type:OscillatorType='triangle'){
  let voice=ctx.createOscillator();voice.type='sawtooth';voice.frequency.value=125+Math.random()*60;voice.frequency.exponentialRampToValueAtTime(78,t+d)
  envelope(voice,710,.8,d)}
 }
-export function music(mode:()=>number,combo:()=>number){
+export function music(mode:()=>number,combo:()=>number,beat:()=>number){
+ let previousBeat=-1
+
  desired=mode;intensity=combo
  let requested=-1
  setInterval(async()=>{
  if(!ctx||ctx.state!=='running')return
- gain?.gain.setTargetAtTime(volume[0]*.072,ctx.currentTime,.18)
+ const rhythm=Math.floor(beat()/15)
+ if(rhythm!==previousBeat&&intensity()>=5&&gain){
+ const lead=ctx.createOscillator(),env=ctx.createGain(),t=ctx.currentTime
+ lead.type='triangle';lead.frequency.value=220*2**([0,7,10,12,15,12,7,3][rhythm%8]/12)
+ lead.connect(env).connect(gain);env.gain.value=.18;env.gain.exponentialRampToValueAtTime(.0001,t+.25);lead.start();lead.stop(t+.26)}
+ previousBeat=rhythm
+ gain?.gain.setTargetAtTime(volume[0]*(intensity()<0?.042:.072),ctx.currentTime,.18)
  filter?.frequency.setTargetAtTime(6000+Math.min(8,intensity())*1300,ctx.currentTime,.22)
  let n=desired()
  if(requested===n)return
@@ -50,7 +58,7 @@ export function music(mode:()=>number,combo:()=>number){
  if(current){gain.gain.setTargetAtTime(0,now,.28);current.stop(now+1.5)}
  current=ctx.createBufferSource();gain=ctx.createGain();filter=ctx.createBiquadFilter()
  current.buffer=buffer;current.loop=true;gain.gain.value=0;current.connect(filter).connect(gain).connect(ctx.destination)
- current.start();active=n
+ current.start(0,n===5||n===7?(beat()%120)/60:0);active=n
  }catch(e){if(version===sequence)requested=-1;console.warn(e)}
  },125)
 }

@@ -1,5 +1,5 @@
 from PIL import Image
-for i in range(13):
+for i in range(19):
  im=Image.open('public/%d.png'%i)
  assert im.size==(1536,2720)
  counts=[]

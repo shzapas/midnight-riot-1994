@@ -17,7 +17,7 @@ def limb(x,y,u,v,r,c,h):
  draw(c,-r*.6,-r*.6,2,-r,l,-r*.65,l+3,0,l,r*.68,l*.35,r,-2,r*.76,o=ink)
  draw(h,0,-r*.4,3,-r+1,l-2,-r*.48,l*.5,-1,l*.68,0,2,1)
  draw(ink,l-5,2,l-1,0,l-3,3)
-for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939','#4377ed','#eeeeff','#ff1254','#bf75ff','#fadc53','#4cfdec','#fe8245','#5797eb','#e844ac','#54f6c6','#eda32e','#de41ff']):
+for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939','#4377ed','#eeeeff','#ff1254','#bf75ff','#fadc53','#4cfdec','#fe8245','#5797eb','#e844ac','#54f6c6','#eda32e','#de41ff','#43ffb6']):
  sheet=Image.new('RGBA',(192*8,160*17))
  for m in range(17):
   for f in range(8):
@@ -25,8 +25,8 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
    t=f/7;s=sin(t*pi);q=sin(f*pi/4);p=min(1,s*1.35)
    skin='#f79766' if n not in (3,5,8) else '#ac5454'
    shade='#763046';dark='#28214d';light='#51487c'
-   hair=['#e56325',ink,'#ff377a','#a7ff32',ink,ink,'#6789aa',white,white,"#ede6ff",ink,ink,"#aaebff",ink,pink,cyan,ink,white][n]
-   r=[9,7,6,7,6,11,9,8,12,6,8,7,11,9,6,7,12,10][n]
+   hair=['#e56325',ink,'#ff377a','#a7ff32',ink,ink,'#6789aa',white,white,"#ede6ff",ink,ink,"#aaebff",ink,pink,cyan,ink,white,ink][n]
+   r=[9,7,6,7,6,11,9,8,12,6,8,7,11,9,6,7,12,10,8][n]
    walk=m in (1,2);kick=m in (5,7) or m==6 and n in (1,2,4,7)
    bend=(12*p if m in (11,14) else 5*s if m in (3,8,9,10) else abs(q)*2)
    x=44;y=42+bend
@@ -37,11 +37,11 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
    if m==13:lean=-18*t;y+=20*t
    X=x+lean;Y=y-18+(12*t if m==13 else 0)
    for i in [1,-1]:
-    a=x+i*[16,19,12,17,14,18,14,19,20,20,14,17,18,16,19,21,14,20][n];b=73
+    a=x+i*[16,19,12,17,14,18,14,19,20,20,14,17,18,16,19,21,14,20,22][n];b=73
     if walk:a=x+i*q*(16 if m==1 else 21);b-=max(0,i*cos(f*pi/4))* (7 if m==1 else 15)
     if m in (3,7):b-=s*(14+i*4)
     if kick and i==1:a+=26*p;b-=47*p
-    if n==9 and m in (6,7,15) and i<0:a-=16*s;b-=24*s
+    if n in (9,18) and m in (6,7,15) and i<0:a-=16*s;b-=24*s
     if m==11:a-=i*7*p
     k=(x+a)/2+5+(5*s if kick else 0);j=(y+b)/2-(8*s if kick or m==3 else 1)
     limb(x+i*3,y,k,j,r*.72,dark,light)
@@ -58,7 +58,7 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
      if n==2:h+=5*i;k-=4*i;g-=4
      if n in (5,8):h+=5*i;k+=12
      if n==6:k-=7
-     if n==9:h+=i*13;k-=i*10;g-=6*i
+     if n in (9,18):h+=i*13;k-=i*10;g-=6*i
      if n==12:h-=5;k+=9;g+=3
     if n==9 and m==15:h-=i*18*s;k-=i*19*s
     if walk:h+=i*q*10;k+=10
@@ -77,7 +77,7 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
    if n==8:
     poly('#8c1444',X-10,Y-4,x-26,y+25+q*3,x-12,y+20,x-5,y+24,x+6,y-2)
     poly(pink,X-11,Y-4,x-24,y+22,x-15,y+16,X,Y)
-   if n in (9,12):
+   if n in (9,12,18):
     for i in [-1,1]:
      poly('#573689' if n==9 else '#553037',X-6,Y+1,x-10,y,x-26+i*9,y+8+q*6,x-11,y+5,x-8,y+12,x+6,y-2)
      d.line((x-25+i*9,y+8+q*6,x-6,y-1),color)
@@ -124,6 +124,12 @@ for n,color in enumerate([pink,'#ffb537','#15e8e4','#92ea37','#c369ff','#ff6939'
     poly(dark,a-8,b+4,a-6,b-4,a+4,b-4,a+8,b+4,a+7,b+12,a-4,b+11)
     rect(a-4,b+4,12,3,cyan);rect(a-8,b+1,5,9,color);rect(a-7,b+2,3,6,white)
     for z in range(5):rect(X+z-2,Y+7-abs(z-2),1,3,cyan)
+   if n==18:
+    poly('#136253',X-10,Y-3,X+7,Y-2,x+9,y+8,x-14,y+3)
+    d.line((X+6,Y-3,x-7,y+3),gold if False else white,2)
+    poly(ink,a-15,b+4,a,b-10,a+16,b+3)
+    rect(a-14,b+3,28,2,color);rect(a-4,b+5,10,2,white)
+    poly(color,a-9,b+3,a-19,b+6+4*q,a-26,b+15+5*q,a-19,b+11,a-7,b+8)
    arm(-1)
    sheet.paste(im.resize((192,160),0),(192*f,160*m))
  sheet.save('public/%d.png'%n)

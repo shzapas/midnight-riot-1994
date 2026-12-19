@@ -63,3 +63,50 @@ for k in range(5):
  label=['AFTER HOURS','VIP  •  BAR','DANCE FLOOR','BACKSTAGE','OVERDRIVE'][k]
  rect(114,53,252,31,black);sign(240,69,label,24,rose if k%2 else cyan)
  finish('club',k)
+def roof(x,y,r):
+ for i in range(5):
+  w=r-i*5
+  d.polygon([(x-w,y-7*i-12),(x-w+12,y-7*i-5),(x,y-7*i-16),(x+w-12,y-7*i-5),(x+w,y-7*i-12),(x+w-6,y-7*i),(x-w+6,y-7*i)],choice(['#133439','#17424a','#204958']),black)
+  d.line((x-w+4,y-7*i-6,x-w+11,y-7*i-2,x,y-7*i-11,x+w-11,y-7*i-2,x+w-4,y-7*i-6),'#52a19c')
+def lantern(x,y):
+ rect(x,y-22,1,25,black);d.ellipse((x-8,y,x+8,y+22),'#c52027',black)
+ d.ellipse((x-5,y+1,x+5,y+21),'#ff4d1f')
+ d.ellipse((x-3,y+3,x+3,y+18),'#ffa232')
+ rect(x-5,y,11,2,gold);rect(x-4,y+20,10,2,gold);rect(x,y+22,2,8,rose)
+for k in range(6):
+ start('#28192e')
+ for y in range(150):rect(0,y,480,1,(39+y//2,20+y//6,51+y//4))
+ d.ellipse((215,29,290,104),'#f8c188')
+ for x in range(0,480,17):
+  y=randint(74,135);rect(x,y,16,100,black)
+  for j in range(y+4,165,7):rect(x+5,j,4,2,choice([gold,wine,'#2e3135']))
+ if k==3:
+  for x in [45,420,121,375]:
+   for i in range(3):
+    y=180-41*i;rect(x-20,y-25,40,29,wine);roof(x,y-26,47-i*5)
+  for x in range(0,550,87):roof(x,192,60)
+ else:
+  for x in ([50,422] if k in (1,5) else [30,143,337,450]):
+   rect(x-51,68,102,116,'#561c2b')
+   for j in range(x-48,x+49,16):
+    rect(j,76,13,98,black)
+    for y in range(80,165,8):rect(j+2,y,9,6,choice(['#f3783c','#ab4233','#632335']))
+   roof(x,78,72)
+   for j in [x-36,x+36]:lantern(j,82)
+  if k in (2,4,5):
+   rect(140,106,200,78,black)
+   for x in [147,181,292,327]:
+    rect(x,107,9,79,'#8e2625');rect(x+2,107,2,76,'#ec5333')
+   roof(240,110,138)
+   sign(240,125,['','','TIGER SCHOOL','','JADE PHANTOM','SILK ROAD'][k],12,gold)
+   if k==4:
+    for x in [217,263]:lantern(x,135)
+  if k in (0,1,5):
+   for x in ([0,120,240,360] if k==0 else [0,360]):
+    rect(x,134,115,48,black)
+    for j in range(10):rect(x+j*12,113,12,24,'#ae2537' if j%2 else '#ff9161')
+    for j in range(25):
+     a=randint(x+4,x+110);y=randint(157,171);d.ellipse((a-4,y-4,a+4,y+4),choice([gold,'#fe4624','#58a467']),black)
+    rect(x,172,118,8,'#a63829');sign(x+57,124,choice(['NOODLES','RICE','TEA HOUSE']),13,white if False else '#ffedcd')
+  for x in range(16,480,45):lantern(x,44+int(21*(1-((x-240)/240)**2)))
+ finish('jade',k)

@@ -4,7 +4,7 @@ export const waves=[[3,4],[5,6],[4,7,3],[8]]
 export class Actor{
  hp:number;max:number;face=1;move=0;lock=0;age=0;air=0;cd=0;push=0
  constructor(public id:number,public x:number,public y:number){
- this.hp=this.max=[160,125,110,48,42,90,65,76,340,122,67,61,420,78,59,48,125,530][id]}
+ this.hp=this.max=[160,125,110,48,42,90,65,76,340,122,67,61,420,78,59,48,125,530,520][id]}
  act(move:number,d=0){if(move!==this.move||d)this.age=0;this.move=move;this.lock=d}
  get z(){return 98*Math.sin(Math.PI*this.air/38)}
  tick(){this.age++;if(this.lock>0)this.lock--;if(this.air)this.air--;this.cd--;this.x+=this.push;this.push*=.82;this.bound()}
@@ -18,7 +18,8 @@ export type Motion=[number,number,boolean]
 export class Stage{
  phase=1;beat=0;danger=0;lane=0
  get final(){return this.wave===(this.district>=2?4:3)}
- get lineup(){return this.district===2?[[13,13],[15,14,13],[14,15,15],[16,13,14],[17]]:this.metro?[[10,11],[11,4,10],[10,6,11],[12]]:waves}
+ repeat=0;last=0
+ get lineup(){return this.district===3?[[11,15,7],this.roof?[14,14,4]:[10,16],[7,11,10],this.roof?[15,4,14]:[5,7,6],[18]]: this.district===2?[[13,13],[15,14,13],[14,15,15],[16,13,14],[17]]:this.metro?[[10,11],[11,4,10],[10,6,11],[12]]:waves}
 
  players:Player[]=[];camera=480;teamHits=0
  get hero(){return this.players[0]}
@@ -61,6 +62,11 @@ export class Stage{
  let dir=Math.sign(e.x-h.x)||1
  if(dir!==h.face&&m!==15)continue
  if(e.move===10&&m===4){tone(65);continue}
+ if(e.id===18){
+ this.repeat=m===this.last?this.repeat+1:1;this.last=m
+ if(this.repeat>=3&&m!==15&&!h.counter){
+ this.repeat=0;e.face=-dir;e.push=dir*6;e.act(15,29);this.flash='ОТВЕТ • БЛОК!';this.flashTime=28;continue
+ }}
  let crit=Math.random()<.12||h.counter>0
  let finish=e.move===13&&m===5, special=m===15
  let chain=m===6||h.level>=2&&m===5&&h.combo>0
@@ -83,7 +89,7 @@ export class Stage{
  this.spark(e);this.shake=crit||m!==4?8:3;this.stop=this.shake/2|0;tone(crit?450:210,.22,1,'sawtooth')
  e.push=dir*(m===8?27:m===4?2:8)
  if(e.hp<=0||m===8||m===15)e.act(13,36)
- else if(![8,12,17].includes(e.id)||e.move!==15)e.act(12,[8,12,17].includes(e.id)?6:15)
+ else if(![8,12,17,18].includes(e.id)||e.move!==15)e.act(12,[8,12,17,18].includes(e.id)?6:15)
  }
  }
  recover(h:Player){h.hp=Math.ceil(h.max*.85);h.revive=h.down=0;h.shield=135;h.act(14,20);h.energy=100;this.spark(h)}
@@ -136,9 +142,14 @@ export class Stage{
  this.enemies=[[11,10],[5,11],[10,7,11]][this.wave].map((id,i)=>new Actor(id,[70,890,110][i],410+38*i))
  this.flash='ПОДКРЕПЛЕНИЕ';this.flashTime=80;return
  }
- if(!this.enemies.length){if(this.final){this.reward=100+50*(+this.rescued + +this.found + +(this.ticks<3600) + +(this.peak>=6));this.state='won';this.players.forEach(p=>p.act(16))}else if(alive.every(h=>h.x>850)){this.wave++;this.players.forEach((p,i)=>{p.x=160+i*95});this.spawn()}return}
+ if(!this.enemies.length){if(this.final){this.reward=(this.district===3&&this.roof&&this.found?175:100)+50*(+this.rescued + +this.found + +(this.ticks<3600) + +(this.peak>=6));this.state='won';this.players.forEach(p=>p.act(16))}else if(alive.every(h=>h.x>850)){this.wave++;this.players.forEach((p,i)=>{p.x=160+i*95});this.spawn()}return}
  this.beat++
  const bossActor=this.enemies.find(a=>a.id===17&&a.hp>0)
+ const jade=this.enemies.find(a=>a.id===18&&a.hp>0)
+ if(jade){
+ this.phase=jade.hp>350?1:jade.hp>170?2:3
+ if(this.beat%90===40&&!jade.lock){jade.act(11,14);jade.push=-jade.face*11}
+ }
  if(bossActor){
  this.phase=bossActor.hp>bossActor.max*.67?1:bossActor.hp>bossActor.max*.33?2:3
  if(this.beat%(this.phase===3?60:120)===25){this.danger=this.phase===3?30:45;this.lane=this.phase===1?alive[0].y:this.lane<450?485:409;tone(570)}
@@ -152,9 +163,9 @@ export class Stage{
  for(let [i,e] of this.enemies.entries()){
  e.tick();if(e.hp<=0)continue
  let h=alive[i%alive.length]
- let x=h.x-e.x,y=h.y-e.y,boss=[8,12,17].includes(e.id),rage=boss&&e.hp<e.max/2
+ let x=h.x-e.x,y=h.y-e.y,boss=[8,12,17,18].includes(e.id),rage=boss&&e.hp<e.max/2
  if(e.lock){
- if(e.id===12&&e.move===15&&e.lock<17&&e.lock>5)e.x+=e.face*10
+ if((e.id===12||e.id===18)&&e.move===15&&e.lock<17&&e.lock>5)e.x+=e.face*10
  if(h.shield<=0&&e.lock===5&&[4,5,6,15].includes(e.move)&&Math.abs(x)<(e.move===15?200:120)&&Math.abs(y)<51&&![11,14].includes(h.move)&&h.z<49&&h.hp>0){
  if(h.move===10&&h.age<(h.id===9?28:12)){h.counter=26;if(e.move===15){e.hp-=18;this.spark(e)}h.energy=Math.min(100,h.energy+12);e.act(12,21);this.spark(e);tone(460);continue}
  h.hp-=h.move===10?2:e.move===15?30:boss?17:10
@@ -167,8 +178,8 @@ export class Stage{
  if(Math.abs(x)<(rage?155:96)&&Math.abs(y)<36&&e.cd<=0&&this.enemies.filter(a=>a.lock&&[4,5,6,15].includes(a.move)).length<alive.length){
  let heavy=boss&&Math.random()<(rage?.7:.35)
  e.act(heavy?15:[4,5,6][(e.id+Math.floor(Math.random()*2))%3],heavy?39:rage?14:23)
- e.cd=(rage?43:58+i*10)+(1-this.difficulty)*8;continue}
- let speed=rage?4:e.id===15?5:e.id===14?3.9:e.id===16?1.65:e.id===11?4.1:e.id===4?3.5:e.id===5?1.5:2.2
+ e.cd=(e.id===18?57-this.phase*10:rage?43:58+i*10)+(1-this.difficulty)*8;continue}
+ let speed=e.id===18?3+this.phase:rage?4:e.id===15?5:e.id===14?3.9:e.id===16?1.65:e.id===11?4.1:e.id===4?3.5:e.id===5?1.5:2.2
  speed*=.84+.16*this.difficulty
  let lateral=y+(Math.abs(x)>155?(i%2?54:-54):0)
  if(Math.abs(x)>74)e.x+=e.face*speed

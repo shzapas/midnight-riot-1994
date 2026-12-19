@@ -2,7 +2,7 @@ import {profile,persist,parse} from './save'
 import {Pads,actions} from './input'
 import {Actor,Stage,campaign} from './combat'
 import {unlock,music,volume,tone,soundState} from './audio'
-const canvas=document.querySelector('canvas')!,c=canvas.getContext('2d')!,pink='#ff2868',blue='#51fff9',gold='#ffd263',black='#0c0921',names=['АКСЕЛЬ','ДЖЕЙ','НИКА','ШИП','ТЕНЬ','ТАНК','ЩИТ','ПРИЗРАК','РЕЗОНАНС','МИСТИ','ДОЗОР','ДУГА','КОНДУКТОР','ОХРАНА','ФЛИП','РИТМ','СКАЛА','DJ OVERDRIVE']
+const canvas=document.querySelector('canvas')!,c=canvas.getContext('2d')!,pink='#ff2868',blue='#51fff9',gold='#ffd263',black='#0c0921',names=['АКСЕЛЬ','ДЖЕЙ','НИКА','ШИП','ТЕНЬ','ТАНК','ЩИТ','ПРИЗРАК','РЕЗОНАНС','МИСТИ','ДОЗОР','ДУГА','КОНДУКТОР','ОХРАНА','ФЛИП','РИТМ','СКАЛА','DJ OVERDRIVE','JADE PHANTOM']
 const images=Array.from({length:26},(_,i)=>{let a=new Image();a.src=(i<13?i:i<19?(i<16?'sky':'st')+(i-13)%3:i<23?'p'+(i-19):['platform','train','car'][i-23])+'.png';return a})
 let mode='menu',stage=new Stage(0),id=0,time=0,crt=false,back='menu',touch=navigator.maxTouchPoints>0
 let pending='',ttl=0;let keys=new Set<string>(),pad=new Set<string>(),points=new Map<number,string>(),sx=0,sy=0
@@ -14,6 +14,7 @@ let duo=false,id2=1,picking2=false,joining=false
 const p2=['1','2','3','4','5','6']
 const lvl=(hero:number)=>1+Math.floor((xp[hero]||0)/100)
 const buttons=()=>Array.from(labels,(l,i):[number,number,string,string]=>[790+(i%3-1)*95*config.size,412+(i<3?46:-46)*config.size,l,actions[config.bind[i]]])
+const districts=()=>profile.done&4?4:3
 let district=0,roof=false,metro=false,swap=-1
 function release(){keys.clear();points.clear();sx=sy=ttl=0}
 function checkpoint(){return profile.checkpoint}
@@ -34,7 +35,8 @@ function select(k:string,slot=0){
  if(mode==='play'&&slot===1&&k!=='escape')return
 
  if(mode==='play'){if(k==='escape'){mode='pause';release()}else if(['j','k','l','g','shift',' '].includes(k)){pending=k;ttl=7}return}
- if(mode==='map'&&['a','d','arrowright','arrowleft'].includes(k))district=(district+(['arrowleft','a'].includes(k)?2:1))%3
+ if(mode==='map'&&district===3&&k==='r')roof=!roof
+ if(mode==='map'&&['a','d','arrowright','arrowleft'].includes(k))district=(district+(['arrowleft','a'].includes(k)?districts()-1:1))%districts()
  if(k==='escape'&&mode==='controls'){mode='settings';return}
  if(k==='escape'){mode=mode==='pause'?'play':mode==='settings'?back:'menu';return}
  if(mode==='pick'&&['arrowleft','arrowright','a','d'].includes(k))id=(id+(['a','arrowleft'].includes(k)?3:1))%4
@@ -45,7 +47,7 @@ function select(k:string,slot=0){
  Object.assign(stage,{wave:save.wave,score:save.score,ticks:save.ticks||0,peak:save.peak||0,rescued:!!save.rescued,found:!!save.found});stage.spawn();return}
  if(!['enter','j'].includes(k))return
  tone(600)
- if(mode==='pick'||mode==='won'){district=mode==='won'?(stage.district+1)%3:0;mode='map'}
+ if(mode==='pick'||mode==='won'){district=mode==='won'?(stage.district+1)%districts():0;mode='map'}
  else if(mode==='map')launch()
  else mode=mode==='menu'?'pick':mode==='pause'?'play':mode==='settings'?back:'menu'
 }
@@ -65,7 +67,7 @@ function pointer(e:PointerEvent){
  if(x<333&&![...points.values()].includes('stick')){points.set(e.pointerId,'stick');pointer(e)}
  else for(let [a,b,,k] of buttons())if(Math.hypot(x-a,y-b)<46*config.size){points.set(e.pointerId,k);select(k);break}
  return}
- if(mode==='map'){if(y>418)select('enter');else if(y<188)district=Math.min(2,Math.max(0,Math.round((x-135)/97)));else if(y<260)district=Math.min(2,Math.floor(x/320));return}
+ if(mode==='map'){if(y>418)select('enter');else if(y<188)district=Math.min(districts()-1,Math.max(0,Math.round((x-135)/97)));else if(y<260)district=Math.min(districts()-1,Math.floor(x/240));else if(district===3)roof=!roof;return}
  if(mode==='controls'){
  if(y<98){playerEdit=1-playerEdit;config=profile.pads[playerEdit];swap=-1}
  else if(y>441){mode='settings';swap=-1;config=profile.pads[playerEdit=0]}
@@ -129,7 +131,7 @@ function draw(){
  let g=stage,play=['play','pause','won','lost'].includes(mode),n=play?Math.min(2,g.wave):0,h=g.hero
  c.imageSmoothingEnabled=false;c.save()
  if(play)c.translate(g.shake*(Math.random()-.5),0)
- if(play&&g.district===2)club(g);else scenery(play&&g.metro,n,g.camera)
+ if(play&&g.district===3)lanterns(g);else if(play&&g.district===2)club(g);else scenery(play&&g.metro,n,g.camera)
   if(play){
  if(g.wave===1&&!g.rescued){let citizen=new Actor(1,690,405);citizen.move=10;sprite(citizen,.73);txt('SOS',690,275,22,gold)}
  if(g.wave===2&&!g.found)txt('◆',286,486+Math.sin(time/9)*4,32,blue)
@@ -139,9 +141,9 @@ function draw(){
  if(g.box===2){box(509,429,42,32,'white');txt('+',530,457,29,pink)}
  for(let a of [...g.enemies,...g.players].sort((a,b)=>a.y-b.y)){
  c.fillStyle='#08051dba';c.beginPath();c.ellipse(a.x+Math.sin(time/65)*11,a.y,58-a.z*.3,10,0,0,7);c.fill()
- c.save();if([8,12,17].includes(a.id)&&g.intro>60)c.translate((g.intro-60)*5,0);sprite(a,[8,12,17].includes(a.id)?1.38:a.id===5?1.15:1);c.restore()
+ c.save();if([8,12,17,18].includes(a.id)&&g.intro>60)c.translate((g.intro-60)*5,0);sprite(a,[8,12,17,18].includes(a.id)?1.38:a.id===5?1.15:1);c.restore()
  if(g.players.some(p=>p===a)&&duo){let p=g.players.find(p=>p===a)!;txt(p.hp<=0?'Y '+p.revive+'/35':p===h?'P1':'P2',a.x,a.y-159-a.z,19,p.shield>0?gold:p===h?pink:blue)}
- if(g.enemies.includes(a)&&a.hp>0){let y=a.y-([8,12,17].includes(a.id)?225:170);txt(a.move===15?'⚠  !':names[a.id],a.x,y,15,a.move===15?gold:'white');box(a.x-32,y+4,64,5);box(a.x-32,y+4,64*a.hp/a.max,5,pink)}
+ if(g.enemies.includes(a)&&a.hp>0){let y=a.y-([8,12,17,18].includes(a.id)?225:170);txt(a.move===15?'⚠  !':names[a.id],a.x,y,15,a.move===15?gold:'white');box(a.x-32,y+4,64,5);box(a.x-32,y+4,64*a.hp/a.max,5,pink)}
  }
  for(let [x,y] of g.particles){box(x,y,12,3,pink);box(x+4,y-4,3,11,gold);box(x+3,y,6,3,"white")}
  panel(22,18,409,75,pink);c.drawImage(images[19+heroes.indexOf(h.id)],0,0,84,84,353,20,75,70);txt(names[h.id]+'   × '+g.lives,40,44,21,'white','left');txt(String(g.score).padStart(6,'0'),335,44,20,gold,'right')
@@ -163,8 +165,8 @@ function draw(){
  if(!g.enemies.length&&mode==='play')txt(duo?'ОБА ➜':'2  +P2     ➜',793,235,26,gold)
  if(g.intro){
  box(0,100,960,90,'#08051deb')
- c.drawImage(images[19+heroes.indexOf(h.id)],68,106,78,78);txt(g.district===2?['ПАРКОВКА','VIP-БАР','ТАНЦПОЛ','ЗАКУЛИСЬЕ','DJ OVERDRIVE'][g.wave]:(g.metro?['ВХОД • ЛИНИЯ 9','ПЛАТФОРМА','ДЕПО','КОНДУКТОР','ОХРАНА','ФЛИП','РИТМ','СКАЛА','DJ OVERDRIVE']:['ПРОСПЕКТ','ВОКЗАЛ','ГАРАЖИ','РЕЗОНАНС'])[g.wave],480,138,29,gold)
- txt(g.district===2?['Охрана перекрыла вход.','Спаси гостя у стойки.','В колонках спрятана запись.','Провода ведут за сцену.','Уходи из красной зоны!'][g.wave]:(g.metro?['Поезд идёт без машиниста.','Выведи пассажира к свету!','Забери ключ от передатчика.','Билеты в один конец.']:['Сигнал заглушил все частоты.','Найди выжившего у бара!','Ищи осколок сигнала.','Город слушает меня!'])[g.wave],480,173,20)
+ c.drawImage(images[19+heroes.indexOf(h.id)],68,106,78,78);txt(g.district===3?['НОЧНОЙ РЫНОК','ПЕРЕУЛОК','ШКОЛА ТИГРА',g.roof?'КРЫШИ':'ШЁЛКОВЫЙ ХОД','JADE PHANTOM'][g.wave]:g.district===2?['ПАРКОВКА','VIP-БАР','ТАНЦПОЛ','ЗАКУЛИСЬЕ','DJ OVERDRIVE','JADE PHANTOM'][g.wave]:(g.metro?['ВХОД • ЛИНИЯ 9','ПЛАТФОРМА','ДЕПО','КОНДУКТОР','ОХРАНА','ФЛИП','РИТМ','СКАЛА','DJ OVERDRIVE','JADE PHANTOM']:['ПРОСПЕКТ','ВОКЗАЛ','ГАРАЖИ','РЕЗОНАНС'])[g.wave],480,138,29,gold)
+ txt(g.district===3?'Чередуй приёмы. Фантом запоминает удары.':g.district===2?['Охрана перекрыла вход.','Спаси гостя у стойки.','В колонках спрятана запись.','Провода ведут за сцену.','Уходи из красной зоны!'][g.wave]:(g.metro?['Поезд идёт без машиниста.','Выведи пассажира к свету!','Забери ключ от передатчика.','Билеты в один конец.']:['Сигнал заглушил все частоты.','Найди выжившего у бара!','Ищи осколок сигнала.','Город слушает меня!'])[g.wave],480,173,20)
  }
  if(touch&&mode==='play')padView()
  }
@@ -256,14 +258,14 @@ function extraUI(){
  for(let i=0;i<8;i++){
  let x=135+i*97,y=145+Math.sin(i*2)*22
  if(i){c.strokeStyle=i===1?blue:'#514d68';c.lineWidth=4;c.beginPath();c.moveTo(x-97,145+Math.sin((i-1)*2)*22);c.lineTo(x,y);c.stroke()}
- circle(x,y,14,i===district?pink:i<3?blue:'#514d68');txt(String(i+1),x,y+6,15)
+ circle(x,y,14,i===district?pink:i<districts()?blue:'#514d68');txt(String(i+1),x,y+6,15)
  }
- for(let i=0;i<3;i++)txt(campaign[i].toUpperCase(),160+320*i,230,20,i===district?gold:'white')
+ for(let i=0;i<4;i++)txt(i>=districts()?"04 • ЗАКРЫТО":campaign[i].toUpperCase(),120+240*i,230,16,i===district?gold:'white')
  
  c.drawImage(images[19+id],111,262,129,129)
  txt(names[heroes[id]]+'    /    '+(xp[heroes[id]]||0)+' XP',268,286,21,blue,'left')
  txt(district===2?'Этот бит управляет толпой. Вырубим пульт.':(district===1?['Я слышу гул под рельсами.','Перехвачу поезд у депо.','Провожу людей к выходу.','В вагоне осталась запись голоса брата.']:['Верну свет на улицы.','Найду антенну на вокзале.','Вытащу людей из оцепления.','Брат пропал в ночь сигнала. Иду по следу.'])[id],268,325,20,'white','left')
- txt(['Победи Резонанса','Останови Кондуктора','Сорви сет DJ Overdrive'][district],268,368,23,gold,'left')
+ txt(['Победи Резонанса','Останови Кондуктора','Сорви сет DJ Overdrive',roof?'R • Крыши / найди ◆ за +75 XP':'R • Тайный проход через рынок'][district],268,368,23,gold,'left')
  txt('Бонусы по 50 XP    /    спаси жителя • найди ◆ • 6 ударов • до 60 с',480,420,17)
  txt('◀     ENTER    /    В БОЙ     ▶',480,474,26,blue)
 }
@@ -282,4 +284,10 @@ function club(g:Stage){
  for(let i=0;i<5;i++){c.fillStyle=i%2?blue:pink;c.beginPath();c.moveTo(i*235,70);let x=i*235+Math.sin(g.beat/44+i)*243;c.lineTo(x,358);c.lineTo(x+95,358);c.fill()}
  c.restore()
  if(g.danger){box(0,g.lane-55,960,110,'#ff175568');txt('⚠  '+g.danger,480,g.lane,28,gold)}
+}
+
+function lanterns(g:Stage){
+ c.drawImage(asset('jade'+(g.wave===3&&!g.roof?5:g.wave)),0,0,960,540)
+ for(let i=0;i<125;i++)box((i*73+960-time*3%960)%960,(i*193+time*8)%540,1,14,'#e6dbff6b')
+ for(let i=0;i<24;i++)circle((i%2?744:121)+Math.sin(i+time*.03)*25,342-(time+13*i)%107,10+(time+13*i)%18,'#ffdedb0e')
 }

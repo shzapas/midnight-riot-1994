@@ -36,6 +36,7 @@ async function run(driver){
  }
  for(let skip=0;skip<Number(process.env.START||0);skip++)await key('ArrowRight')
  for(let level=Number(process.env.START||0);level<Number(process.env.LEVELS||2);level++){
+ if(level===3&&duo)await key('r')
  await key('Enter')
  await p.waitForFunction(()=>read().mode==='play'&&!read().stage.intro)
  const actual=await p.evaluate(()=>read().stage.players.map(p=>[0,1,2,9].indexOf(p.id)).join(''))

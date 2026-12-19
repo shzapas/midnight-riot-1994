@@ -49,7 +49,7 @@ function pointer(e:PointerEvent){
  if(x<333&&![...points.values()].includes('stick')){points.set(e.pointerId,'stick');pointer(e)}
  else for(let [a,b,,k] of buttons())if(Math.hypot(x-a,y-b)<46*config.size){points.set(e.pointerId,k);select(k);break}
  return}
- if(mode==='map'){if(y>418)select('enter');else metro=x>480;return}
+ if(mode==='map'){if(y>418)select('enter');else if(y<188&&x<300)metro=x>183;else if(y>=188)metro=x>480;return}
  if(mode==='controls'){
  if(y>441){mode='settings';swap=-1}
  else if(y<148)config.dpad=!config.dpad
@@ -105,6 +105,7 @@ function draw(){
   if(play){
  if(g.wave===1&&!g.rescued){let citizen=new Actor(1,690,405);citizen.move=10;sprite(citizen,.73);txt('SOS',690,275,22,gold)}
  if(g.wave===2&&!g.found)txt('◆',286,486+Math.sin(time/9)*4,32,blue)
+ if(g.shock>0){for(let i=0;i<42;i++)box(320+i*10,450+Math.sin(i*2+time)*14,12,5,blue)}
  if(g.box===1){panel(499,402,62,60,gold);txt(g.metro?'⚡':'╳',530,445,36,gold)}
  if(g.box===2){box(509,429,42,32,'white');txt('+',530,457,29,pink)}
  for(let a of [...g.enemies,h].sort((a,b)=>a.y-b.y)){
@@ -119,12 +120,15 @@ function draw(){
  if(g.wave===3){let a=g.enemies[0];txt(g.metro?'КОНДУКТОР':'РЕЗОНАНС',673,45);box(511,55,360,16);if(a)box(511,55,360*Math.max(0,a.hp)/a.max,16,gold)}
  else txt((g.metro?'02':'01')+'  /  '+campaign[+g.metro].toUpperCase(),700,51,19)
  txt('LV '+g.level+'   '+Math.floor(g.ticks/60)+' s   '+(g.rescued?'✓ SOS  ':'')+(g.found?'◆':''),36,116,16,blue,'left')
- if(g.combo>1)txt(['D','C','B','A','S','SS','SSS'][Math.min(6,g.combo>>1)]+'  '+g.combo+' HITS',145,161,34,gold)
+ if(g.combo>0)txt(['D','C','B','A','S','SS','SSS'][Math.min(6,(g.combo-1)>>1)]+'  '+g.combo+' HITS',145,161,34,gold)
+ if(h.move===15&&h.lock>0){
+ c.save();c.strokeStyle=[pink,gold,blue,'#d3a1ff'][heroes.indexOf(h.id)];c.lineWidth=7;c.globalAlpha=h.lock/32
+ for(let j=0;j<4;j++){c.beginPath();c.ellipse(h.x,h.y-65-h.z,38+h.age*6,33+h.age*2,j*.8,time/6,time/6+4);c.stroke()}c.restore()}
  if(g.flashTime>0)txt(g.flash,480,184,26,blue)
  if(!g.enemies.length&&mode==='play')txt('ВПЕРЁД ➜',810,235,30,gold)
  if(g.intro){
  box(0,100,960,90,'#08051deb')
- txt((g.metro?['ВХОД • ЛИНИЯ 9','ПЛАТФОРМА','ДЕПО','КОНДУКТОР']:['ПРОСПЕКТ','ВОКЗАЛ','ГАРАЖИ','РЕЗОНАНС'])[g.wave],480,138,29,gold)
+ c.drawImage(images[19+heroes.indexOf(h.id)],68,106,78,78);txt((g.metro?['ВХОД • ЛИНИЯ 9','ПЛАТФОРМА','ДЕПО','КОНДУКТОР']:['ПРОСПЕКТ','ВОКЗАЛ','ГАРАЖИ','РЕЗОНАНС'])[g.wave],480,138,29,gold)
  txt((g.metro?['Поезд идёт без машиниста.','Выведи пассажира к свету!','Забери ключ от передатчика.','Билеты в один конец.']:['Сигнал заглушил все частоты.','Найди выжившего у бара!','Ищи осколок сигнала.','Город слушает меня!'])[g.wave],480,173,20)
  }
  if(touch&&mode==='play')padView()
@@ -145,12 +149,14 @@ function draw(){
  for(let i=0;i<4;i++){let x=120+i*240,col=i===id?gold:'#756f92'
  panel(x-111,78,222,335,col);sprite(new Actor(heroes[i],x,309),1.32)
  txt(names[heroes[i]],x,346,26,col);txt(['БОКС • СИЛА 5','УШУ • СКОРОСТЬ 5','АКРОБАТИКА','КОНТРАТАКИ'][i],x,385,16)}
- txt('◀     ENTER  /  В БОЙ     ▶',480,462,25,gold)
+ txt('◀     ENTER  /  КАРТА     ▶',480,462,25,gold)
  txt('WASD  ходьба    J/K  удары    L  прыжок    B  блок    G  бросок    Shift  рывок    Space  супер',480,512,16)}
  if(mode==='map'||mode==='controls')extraUI();if(mode==='settings'||mode==='pause'){
  panel(210,74,540,415);txt(mode==='pause'?'ПАУЗА':'НАСТРОЙКИ',480,140,38,gold)
  ;(mode==='pause'?['','ENTER   ПРОДОЛЖИТЬ','S   НАСТРОЙКИ','','M   В МЕНЮ']:['−   Музыка   '+volume[0]+'   +','−   Эффекты   '+volume[1]+'   +','CRT '+(crt?'ВКЛ':'ВЫКЛ')+'     |     Контроллер','На весь экран','Назад']).forEach((s,i)=>txt(s,480,206+i*61))}
- if(['lost','won'].includes(mode)){txt(mode==='won'?'РАЙОН ОСВОБОЖДЁН':'GAME OVER',480,246,52,gold);txt(g.score+'   /   ENTER',480,315);if(mode==='won'){txt('+'+g.reward+' XP    LV '+lvl(h.id)+'    •    КАСКАД ОТКРЫТ',480,365,22,blue);txt((g.rescued?'SOS ✓   ':'')+(g.found?'◆ ✓   ':'')+(g.peak>=6?'6 HITS ✓  ':'')+(g.ticks<3600?'60 s ✓':''),480,405,20,gold)}}
+ if(['lost','won'].includes(mode)){txt(mode==='won'?'РАЙОН ОСВОБОЖДЁН':'GAME OVER',480,246,52,gold);txt(g.score+'   /   ENTER',480,315);if(mode==='won'){
+ txt(h.id===9?(g.metro?'Мисти: «Это его голос. Он зовёт меня к башне».':'Мисти: «В записи слышен поезд. Брат жив!»'):(g.metro?'Диспетчер: «Источник сигнала над городом».':'Диспетчер: «След ведёт на линию 9». '),480,462,20)
+ txt('+'+g.reward+' XP    LV '+lvl(h.id)+'    •    КАСКАД ОТКРЫТ',480,365,22,blue);txt((g.rescued?'SOS ✓   ':'')+(g.found?'◆ ✓   ':'')+(g.peak>=6?'6 HITS ✓  ':'')+(g.ticks<3600?'60 s ✓':''),480,405,20,gold)}}
  if(crt)for(let y=0;y<540;y+=3)box(0,y,960,1,'#0004')
 }
 music(()=>mode==='won'?4:mode!=='play'?0:stage.wave===3?3:stage.metro?2:1,()=>stage.combo)
@@ -167,7 +173,7 @@ function scenery(underground:boolean,n:number,hx:number){
  box(x,0,45,348);box(x+7,0,4,348,'#514c75');box(x+35,0,3,348,'#664264')
  for(let y=145;y<319;y+=21)box(x+12,y,21,6,gold)
  }
- panel(306,74,345,44,gold);txt('09    •    '+['NORTH','CENTRAL','DEPOT','TERMINUS'][stage.wave],480,105,24,gold)
+ panel(306,102,345,44,gold);txt('09    •    '+['NORTH','CENTRAL','DEPOT','TERMINUS'][stage.wave],480,133,24,gold)
  }else{
  c.drawImage(images[13+n],-150-(mode==='play'?hx*.04:Math.sin(time/130)*50),0,1280,540)
  c.drawImage(images[16+n],0,0,960,540)

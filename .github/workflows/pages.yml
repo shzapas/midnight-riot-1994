@@ -1,14 +1,14 @@
 name: Verify game
 on:
   push:
-    branches: [main]
+    branches: [main, feature/1.1-arcade-evolution]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6

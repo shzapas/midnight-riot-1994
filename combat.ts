@@ -12,9 +12,9 @@ export class Actor{
 }
 export class Stage{
  hero:Actor; enemies:Actor[]=[];wave=0;score=0;energy=50;lives=3;combo=0;timer=0;stop=0;intro=0;box=1;shake=0;state='fight';particles:number[][]=[]
- ticks=0;peak=0;counter=0;flash='';flashTime=0;rescued=false;found=false;reward=0
+ reinforced=false;shock=0;ticks=0;peak=0;counter=0;flash='';flashTime=0;rescued=false;found=false;reward=0
  constructor(id:number,public metro=false,public level=1){this.hero=new Actor(id,320,451);this.spawn()}
- spawn(){this.box=1;this.enemies=(this.metro?[[10,11],[11,4,10],[10,6,11],[12]]:waves)[this.wave].map((id,i)=>new Actor(id,[738,110,870][i],410+39*i));this.intro=this.wave===3?140:50}
+ spawn(){this.reinforced=false;this.shock=0;this.box=1;this.enemies=(this.metro?[[10,11],[11,4,10],[10,6,11],[12]]:waves)[this.wave].map((id,i)=>new Actor(id,[738,110,870][i],410+39*i));this.intro=this.wave===3?140:50}
  spark(a:Actor){
  for(let i=0;i<18;i++)this.particles.push([a.x,a.y-77-a.z,Math.random()*22-11,Math.random()*18-10,15])
  }
@@ -23,6 +23,7 @@ export class Stage{
  if(this.intro||this.stop||this.state!=='fight')return
  if(h.lock&&!(h.move===4&&m===5&&h.age>=6||h.move===11&&m===4&&h.age>7||h.move===7&&m===4&&h.age>8))return
  if(h.move===11&&m===4)this.counter=12
+ if(this.level>=3&&m===5&&h.air&&this.energy>=15){this.energy-=15;this.counter=18;h.push=h.face*10}
  if(m===15){if(this.energy<50)return;this.energy-=50}
  if(m===3){if(!h.air){h.air=38;tone(580);h.act(3)}return}
  if(m===11){h.push=h.face*(h.id===2||h.id===9?18:13);h.act(11,17);return}
@@ -34,7 +35,11 @@ export class Stage{
  tone(130)
  if(m===15)targets=this.enemies.filter(e=>e.hp>0)
  if(targets.length)h.face=Math.sign(targets[0].x-h.x)||1
- if(this.box===1&&Math.abs(h.x-530)<123&&Math.abs(h.y-462)<58){this.box=2;tone(950,.3)}
+ if(this.box===1&&Math.abs(h.x-530)<123&&Math.abs(h.y-462)<58){this.box=2;tone(950,.3)
+ if(this.metro){
+ this.shock=38
+ for(let a of this.enemies)if(a.hp>0&&Math.abs(a.x-530)<210){a.hp-=32;this.spark(a);a.act(a.hp<=0?13:12,32)}
+ }}
  for(let e of targets){
  let dir=Math.sign(e.x-h.x)||1
  if(dir!==h.face&&m!==15)continue
@@ -67,7 +72,7 @@ export class Stage{
  if(this.stop){this.stop--;return}
  if(this.intro){this.intro--;return}
  let h=this.hero
- this.ticks++;this.flashTime--;this.counter--
+ this.shock--;this.ticks++;this.flashTime--;this.counter--
  if(this.wave===1&&!this.rescued&&Math.hypot(h.x-690,h.y-405)<64){this.rescued=true;this.score+=500;tone(700)}
  if(this.wave===2&&!this.found&&Math.hypot(h.x-286,h.y-486)<52){this.found=true;this.score+=500;tone(850)}
  this.shake*=.78;this.particles=this.particles.filter(p=>{p[0]+=p[2];p[1]+=p[3]++;return --p[4]})
@@ -85,6 +90,11 @@ export class Stage{
  }
  if(this.box===2&&Math.hypot(h.x-530,h.y-462)<46){this.box=0;h.hp=Math.min(h.max,h.hp+40);tone(890)}
  this.enemies=this.enemies.filter(e=>e.hp>0||e.lock)
+ if(!this.enemies.length&&this.metro&&this.wave<3&&!this.reinforced){
+ this.reinforced=true
+ this.enemies=[[11,10],[5,11],[10,7,11]][this.wave].map((id,i)=>new Actor(id,[70,890,110][i],410+38*i))
+ this.flash='ПОДКРЕПЛЕНИЕ';this.flashTime=80;return
+ }
  if(!this.enemies.length){if(this.wave===3){this.reward=100+50*(+this.rescued + +this.found + +(this.ticks<3600) + +(this.peak>=6));this.state='won';h.act(16)}else if(h.x>857){this.wave++;h.x=190;this.spawn()}return}
  for(let [i,e] of this.enemies.entries()){
  e.tick();if(e.hp<=0)continue

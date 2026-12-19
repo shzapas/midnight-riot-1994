@@ -1,27 +1,36 @@
-name: Verify game
+name: Arcade Legends verification
 on:
   push:
-    branches: [main, feature/1.1-arcade-evolution]
+    branches: [main, feature/1.2-arcade-legends]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 16
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [solo, pairs-a, pairs-b, interface]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: sha256sum -c SHA256SUMS
-      - run: npm ci
+      - run: sha256sum -c SHA256SUMS && npm ci && npm run build
       - run: npx playwright install --with-deps chromium webkit
-      - run: npm run build && npm test
-      - uses: actions/upload-artifact@v4
+      - if: matrix.suite == 'interface'
+        run: npm test
+      - if: matrix.suite == 'solo'
+        run: LEVELS=4 PAIRS=0,1,2,3 node campaign.mjs
+      - if: matrix.suite == 'pairs-a'
+        run: LEVELS=4 PAIRS=01,02,03 node campaign.mjs
+      - if: matrix.suite == 'pairs-b'
+        run: LEVELS=4 PAIRS=12,13,23 node campaign.mjs
+      - uses: actions/upload-artifact@v6
+        if: always()
         with:
-          name: tested-game-${{ github.run_attempt }}
-          path: |
-            dist/
-            shots/
+          name: screenshots-${{ matrix.suite }}-${{ github.run_attempt }}
+          path: shots/
           retention-days: 7

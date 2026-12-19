@@ -111,7 +111,7 @@ function pointer(e:PointerEvent){
  if(e.pointerType==='touch')touch=true
  if(mode==='menu'&&y>397&&y<448&&x<320){select('t');return}
  if(mode==='play'&&stage.found&&y>93&&y<145&&x<318){select('f');return}
- if(mode==='play'&&!duo&&!stage.enemies.length&&y<280&&x>600){select('2');return}
+ if(mode==='play'&&!duo&&!stage.enemies.length&&y>192&&y<266&&x>660){select('2');return}
  if(x>860&&y<70){select('escape');return}
  if(mode==='menu'&&y>449&&x>620){select('v');return}
  if(mode==='wardrobe'){select(y<162?x<480?'arrowleft':'arrowright':y<387?x<480?'a':'d':x<480?'k':'enter');return}

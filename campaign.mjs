@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 fs.mkdirSync('shots',{recursive:true})
 export async function setup(driver){
  const b=await driver.launch(driver===chromium&&fs.existsSync('/usr/bin/chromium')?{executablePath:'/usr/bin/chromium',args:['--no-sandbox']}:driver===webkit&&process.env.WLIB?{executablePath:'/tmp/browser/pw_run.sh'}:{})
- const p=await b.newPage({viewport:{width:960,height:540}})
+ const p=await b.newPage({...(process.env.MOVIE?{recordVideo:{dir:'shots/video',size:{width:960,height:540}}}:{}),viewport:{width:960,height:540}})
  const errors=[]
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  p.on('pageerror',e=>errors.push(String(e)))
@@ -21,6 +21,7 @@ export async function setup(driver){
 }
 async function run(driver){
  const {p,b,errors}=await setup(driver)
+ const track=n=>p.waitForFunction(i=>read().sound.active===i&&read().sound.state==='running',n,{timeout:16000})
  const key=k=>p.keyboard.press(k)
  const shot=async n=>{if(driver===chromium)await p.screenshot({path:'shots/'+n+'.png'})}
  try{
@@ -41,12 +42,15 @@ async function run(driver){
  await p.waitForFunction(()=>read().mode==='play'&&!read().stage.intro)
  const actual=await p.evaluate(()=>read().stage.players.map(p=>[0,1,2,9].indexOf(p.id)).join(''))
  assert.equal(actual,pair)
+ assert.equal(await p.evaluate(()=>read().stage.district),level)
+ if(level===3)assert.equal(await p.evaluate(()=>read().stage.roof),duo)
+ if(process.env.REAL)await track([1,2,5,6][level])
  await shot((duo?'coop':'solo')+level)
  await p.evaluate(()=>{
- let held=new Set()
+ let held=new Set();window.bounds=true;window.t0=performance.now();window.count=0
  function bot(){
  const {mode,stage:s}=read(),ps=s.players
- const next=new Set()
+ window.count++;const next=new Set();if(ps.some(h=>h.x<52||h.x>908||h.y<389||h.y>515))window.bounds=false
  if(mode==='play'&&!s.intro){
  const joint=ps.every(p=>p.energy>=50&&p.hp>0&&!p.lock)&&s.enemies.some(e=>e.hp>0)
  ps.forEach((h,i)=>{
@@ -66,15 +70,27 @@ async function run(driver){
  bot()
  })
  await p.waitForFunction(()=>read().stage.wave===(read().stage.district>=2?4:3)&&!read().stage.intro,null,{timeout:85000})
+ if(process.env.REAL)await track([3,3,7,8][level])
  await shot((duo?'duoboss':'boss')+level)
  await p.waitForFunction(()=>read().mode==='won',null,{timeout:60000})
+ if(process.env.REAL){
+ console.log('FPS',driver.name(),pair,level,await p.evaluate(()=>[1000*window.count/(performance.now()-window.t0),performance.memory?.usedJSHeapSize]))
+ await track(4)}
+ await shot(duo?'coop-win':'win')
  let summary=await p.evaluate(()=>{let {stage:s}=read();return [s.district,s.wave,s.teamHits,s.reward,s.players.map(a=>a.points),s.rescued,s.found]})
  console.log(driver.name(),pair,level,JSON.stringify(summary))
- assert.equal(summary[0],level);assert(summary[4].every(n=>n>0));assert(!duo||summary[2]>0)
+ assert(await p.evaluate(()=>window.bounds));assert.equal(summary[0],level);assert(summary[5]&&summary[6]);assert(summary[4].every(n=>n>0));assert(!duo||summary[2]>0)
  await key('Enter')
  }
+ }
+ if(Number(process.env.LEVELS)===4){
+ await key('Escape');await key('v')
+ await key('d');await key('d');await key('Enter')
+ assert(await p.evaluate(()=>read().profile.skins[read().id]===2))
+ await p.reload();await p.waitForFunction(()=>window.read?.().loaded)
+ await key('c');assert(await p.evaluate(()=>read().stage.wave===4&&read().stage.district===3))
  }
  assert.deepEqual(errors,[])
  }catch(e){console.error(errors,await p.evaluate(()=>window.read?.()));throw e}finally{await b.close()}
 }
-if(!process.env.IMPORT_ONLY)await Promise.all([chromium,webkit].map(run))
+if(!process.env.IMPORT_ONLY)await Promise.all((process.env.CR?[chromium]:[chromium,webkit]).map(run))

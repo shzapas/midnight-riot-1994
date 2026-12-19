@@ -21,7 +21,8 @@ for(const driver of process.env.CR?[chromium]:[chromium,webkit]){
  await p.waitForTimeout(330);await shot('street')
  await p.keyboard.down('d');await p.keyboard.down('ArrowRight')
  await p.waitForTimeout(350)
- await key('2');await p.waitForTimeout(170);await key('1')
+ await p.keyboard.down('2');await p.waitForFunction(()=>read().stage.players[1].air>0);await p.keyboard.up('2')
+ await p.keyboard.down('1');await p.waitForFunction(()=>read().stage.players[1].move===7);await p.keyboard.up('1')
  await shot('air')
  await p.keyboard.up('ArrowRight');await p.keyboard.up('d')
  await p.waitForTimeout(270)
@@ -31,7 +32,7 @@ for(const driver of process.env.CR?[chromium]:[chromium,webkit]){
  function play(){
  const {stage:s,mode}=read(),e=s.enemies[0],next=new Set()
  if(mode!=='fight'||!e)return
- const joint=s.players.every(h=>!h.lock&&h.energy>=50)&&s.ticks>175
+ const joint=s.players.every(h=>h.energy>=50)&&s.ticks>145
  s.players.forEach((h,i)=>{
  const x=e.x-h.x,y=e.y-h.y
  const k=i?['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','3','6']:['d','a','w','s','j',' ']
@@ -46,6 +47,7 @@ for(const driver of process.env.CR?[chromium]:[chromium,webkit]){
  })
  await p.waitForFunction(()=>read().stage.players.some(h=>h.hits))
  await shot('hit')
+ await p.waitForFunction(()=>read().stage.teamHits>0);await shot('duet')
  await p.waitForFunction(()=>read().mode==='result')
  const result=await p.evaluate(()=>{const s=read().stage;return [s.state,s.teamHits,s.players.map(h=>h.hits),localStorage.getItem('riot12')]})
  console.log(driver.name(),result)

@@ -60,7 +60,16 @@ export function exportSave(){
  setTimeout(()=>URL.revokeObjectURL(link.href),10000)
 }
 export function importSave(){
- const file=document.createElement('input');file.type='file';file.accept='.json'
+ if(document.querySelector('dialog[open]'))return
+ const dialog=document.createElement('dialog')
+ dialog.style.cssText='color:#fff;background:#100e26;border:2px solid #55efff;padding:24px;font:bold 17px sans-serif;max-width:80vw'
+ dialog.innerHTML='<form method="dialog"><label>Загрузить сохранение JSON<br><br><input type="file" accept=".json,application/json"></label><br><br><button>Отмена</button></form><p role="alert"></p>'
+ document.body.append(dialog)
+ dialog.addEventListener('keydown',e=>e.stopPropagation())
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true})
+ const file=dialog.querySelector('input')!
+ dialog.showModal()
+ file.focus()
  file.onchange=async()=>{
  const item=file.files?.[0];if(!item)return
  try{
@@ -69,9 +78,11 @@ export function importSave(){
  if(!confirm('Загрузить сохранение? Текущий прогресс останется в резервной копии.'))return
  localStorage.setItem('riot12.import-backup',JSON.stringify(profile))
  localStorage.setItem('riot12',JSON.stringify(value));location.reload()
- }catch{alert('Файл не загружен. Проверьте формат и свободное место.')}
+ }catch{
+ file.value=''
+ dialog.querySelector('p')!.textContent='Проверьте файл и свободное место.'
  }
- file.click()
+ }
 }
 
 export function submitScore(game:number,score:number){

@@ -83,8 +83,14 @@ function tick(){
  game.step(...motion(0),motion(1))
  if(game.state!=='fight'){mode='result';clear();return}
  if(game.stop)return
+ // Cancel a normal wind-up when both players commit to the team finisher.
+ if(duo&&game.players.every((p,i)=>down(i,' ')&&p.energy>=50&&p.hp>0)){
+ if(game.players.some(p=>p.lock||p.air))return
+ wind.fill(0);game.actions([[15],[15]]);return
+ }
  const orders=game.players.map((a,i)=>{
  if(a.hp<=0||a.lock){wind[i]=0;return []}
+ if(down(i,'b')&&!down(i,'l')){wind[i]=0;return []}
  if(wind[i]>0)return --wind[i]===0?[order[i]]:[]
  if(down(i,'shift')||down(i,'l')&&down(i,'b'))return [11]
  if(down(i,' '))return [15]
@@ -116,6 +122,7 @@ function draw(){
  c.save()
  if(game.shake&&mode==='fight')c.translate(Math.sin(t*7)*game.shake*.62,0)
  avenue(c,game.camera,t)
+ if(mode==='choose')c.translate(0,-54)
  const actors=[...game.enemies,...game.players].sort((a,b)=>a.y-b.y)
  const frames=actors.map(a=>{
  const i=game.players.findIndex(p=>p===a),w=wind[i]||0
@@ -130,6 +137,7 @@ function draw(){
  const j=game.players.findIndex(p=>p===a)
  if(j>=0&&duo&&mode==='fight')label(a.hp<=0?'Y +':'P'+(j+1),a.x,Math.max(108,a.y-188-a.z),14,j?cyan:red)
  })
+ if(mode==='choose')c.translate(0,54)
  weather(c,t)
  for(const [x,y,vx,vy,life] of game.particles){
  c.strokeStyle=life>10?'#ffffdd':gold;c.lineWidth=life>8?3:1;c.beginPath();c.moveTo(x,y);c.lineTo(x-vx*1.7,y-vy*1.7);c.stroke()
@@ -139,6 +147,16 @@ function draw(){
  hud(p,18+i*273,'P'+(i+1)+'   '+(p.id?'MISTY':'AXEL')+'   ×'+p.lives,i?cyan:red,p.energy)
  if(p.combo>1)label(p.combo+' HITS',85+i*273,112,23,gold)
  })
+ if(game.flashTime>0&&game.flash==='ДУЭТ'){
+ label('DUAL   /   BREAK',480,139,30,gold)
+ c.save();c.globalCompositeOperation='screen'
+ for(const p of game.players){
+ c.strokeStyle=p===game.hero?red:cyan;c.lineWidth=4
+ c.globalAlpha=game.flashTime/55
+ c.beginPath();c.arc(p.x,p.y-80,45+(55-game.flashTime)*2,t*.3,t*.3+4.1);c.stroke()
+ }
+ c.restore()
+ }
  if(game.enemies[0])hud(game.enemies[0],629,'RAZE',gold,-1)
  label(mode==='fight'?'Ⅱ':'×',922,61,30)
  if(mode==='choose'){

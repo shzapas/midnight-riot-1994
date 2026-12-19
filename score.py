@@ -1,5 +1,5 @@
 """Twelve original stereo arrangements. Render locally with numpy and ffmpeg."""
-import numpy as np,subprocess
+import numpy as np,subprocess,sys
 R=32000
 rng=np.random.default_rng(1994)
 pi=np.pi
@@ -15,8 +15,17 @@ for track,(tempo,key,roots,hook) in enumerate([
  (144,38,[0,7,5,3,-2,3,7,5],[0,3,5,10,12,15,17,19]),
  (148,43,[0,4,7,5,9,7,4,2],[0,7,11,12,19,16,12,7]),
  (136,40,[0,0,3,7,10,5,0,7],[12,7,10,19,22,24,17,12]),
- (122,37,[0,7,3,5,-2,0,3,-2],[0,3,5,7,10,14,12,7])]):
- style=[0,1,2,3,4,2,0,3,1,4,2,1][track]
+ (122,37,[0,7,3,5,-2,0,3,-2],[0,3,5,7,10,14,12,7]),
+ (134,36,[0,0,-2,-2,3,5,0,1],[0,12,3,7,0,6,5,3]), # Underground
+ (102,42,[0,5,-2,3,0,-4,3,7],[19,12,14,10,7,5,0,7]), # Ghost
+ (124,35,[0,0,5,3,0,7,1,-2],[12,7,0,3,7,12,10,17]), # Docks
+ (142,33,[0,1,0,-2,0,3,6,1],[0,7,0,6,3,0,13,12]), # Iron Dock
+ (118,40,[0,3,1,-2,0,3,-4,1],[19,20,19,14,12,13,7,8]), # Echo
+ (150,38,[0,-1,0,5,0,3,1,7],[0,1,12,7,13,19,6,10])]):
+ if track>=12:
+  rng=np.random.default_rng(13494+track)
+ if '--street' in sys.argv and track<12:continue
+ style=[0,1,2,3,4,2,0,3,1,4,2,1,1,0,1,3,2,3][track]
  bars=8*round(tempo*0.075)
  step=15/tempo
  N=round(R*step*16*bars)
@@ -32,10 +41,10 @@ for track,(tempo,key,roots,hook) in enumerate([
   elif kind in ('sn','hat'):
    noise=rng.normal(size=len(t))
    x=(np.diff(noise,prepend=0)*.35 if kind=='hat' else noise*.45+.45*np.sin(1130*t))*np.exp(-t*(54 if kind=='hat' else 17))
-  elif kind=='lead' and track in (2,5,7,9):
+  elif kind=='lead' and track in (2,5,7,9,12,14,17):
    saw=sum(np.sin(k*p)*np.exp(-k*t*3)/k for k in range(1,8))
    x=np.tanh(saw+.56*np.sin(1.007*p))*(1-np.exp(-66*t))*np.exp(-3.2*t)
-  elif kind=='lead' and track in (0,6,8):
+  elif kind=='lead' and track in (0,6,8,13,16):
    x=(np.sin(p+.14*np.sin(32*t))+.3*np.sin(2.003*p)+.14*np.sin(3*p))*(1-np.exp(-15*t))*np.exp(-2.2*t)
   elif kind=='pad':
    x=(np.sin(p*.997)+np.sin(p*1.004)+.33*np.sin(2*p))*.48*np.maximum(0,np.sin(pi*t/t[-1]))**.8
@@ -58,6 +67,21 @@ for track,(tempo,key,roots,hook) in enumerate([
    layer(b+j,root+(12 if j==10 else 0),2 if style else 5,.31,'bass')
    if track==5 and bar%8 in (2,3,6,7):layer(b+j,root+12,1,.09,'guitar',.4)
    if style==3 or style==4 and section>=2:layer(b+j,root+12,3,.16,'guitar',.42*(-1)**bar)
+  if track>=12:
+   if track==12 and section!=0:
+    for j in (0,3,6,10,14):layer(b+j,root+12+(7 if j==6 else 0),2,.15,'guitar',-.42)
+   if track in (13,16):
+    for j in (0,7,11):
+     for delay,amp in ((0,.17),(3,.052),(6,.032)):
+      layer(b+j+delay,root+hook[(bar+j)%8]+12,6,amp,'pluck',-.45 if delay else .4)
+   if track==14:
+    for j in (2,5,8,13):
+     layer(b+j,root+7,2,.084,'guitar',.4)
+     layer(b+j,0,.7,.073,'sn',-.6)
+   if track==15 and bar%4==3:
+    for j in (1,2,3,6,7,9,13,14):layer(b+j,0,1,.29,'kick')
+   if track==17:
+    for j in (1,4,6,11,13,14):layer(b+j,hook[(bar-j)%8]+12,3,.094,'pluck',-.6)
   if track==8:
    for j in [0,3,6,7,10,12,15]:layer(b+j,0,1.3,.25,'kick')
   if track in (6,8):

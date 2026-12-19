@@ -22,6 +22,7 @@ export type Motion=[number,number,boolean]
 export class Stage{
  drops:{kind:'pulse'|'cell',x:number,y:number}[]=[]
  laneRadius=35;phase=1;beat=0;danger=0;lane=0
+ sparring=false
  get final(){return this.wave===(this.district>=2?4:3)}
  repeat=0;last=0
  get lineup(){return this.district===3?[[11,15,7],this.roof?[14,14,4]:[10,16],[7,11,10],this.roof?[15,4,14]:[5,7,6],[18]]: this.district===2?[[13,13],[15,14,13],[14,15,15],[16,13,14],[17]]:this.metro?[[10,11],[11,4,10],[10,6,11],[12]]:waves}
@@ -186,6 +187,7 @@ export class Stage{
  }
  for(let [i,e] of this.enemies.entries()){
  e.tick();if(e.hp<=0)continue
+ if(this.sparring){if(!e.lock){e.face=Math.sign(this.hero.x-e.x)||1;e.act(0)}continue}
  let h=alive[i%alive.length]
  let x=h.x-e.x,y=h.y-e.y,boss=[8,12,17,18].includes(e.id),rage=boss&&e.hp<e.max/2
  if(e.lock){

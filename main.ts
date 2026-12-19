@@ -1,11 +1,11 @@
 import {Arcade,titles as games} from './arcade'
-import {profile,persist,parse} from './save'
+import {profile,persist,exportSave,importSave} from './save'
 import {Pads,actions} from './input'
 import {Actor,Stage,campaign} from './combat'
 import {unlock,music,volume,tone,soundState} from './audio'
 const canvas=document.querySelector('canvas')!,c=canvas.getContext('2d')!,pink='#ff2868',blue='#51fff9',gold='#ffd263',black='#0c0921',names=['АКСЕЛЬ','ДЖЕЙ','НИКА','ШИП','ТЕНЬ','ТАНК','ЩИТ','ПРИЗРАК','РЕЗОНАНС','МИСТИ','ДОЗОР','ДУГА','КОНДУКТОР','ОХРАНА','ФЛИП','РИТМ','СКАЛА','DJ OVERDRIVE','JADE PHANTOM']
 const images=Array.from({length:26},(_,i)=>{let a=new Image();a.src=(i<13?i:i<19?(i<16?'sky':'st')+(i-13)%3:i<23?'p'+(i-19):['platform','train','car'][i-23])+'.png';return a})
-let mode='menu',stage=new Stage(0),id=0,time=0,crt=false,back='menu',touch=navigator.maxTouchPoints>0
+let mode='menu',stage=new Stage(0),id=0,time=0,crt=profile.crt>0,back='menu',touch=navigator.maxTouchPoints>0
 let pending='',ttl=0;let keys=new Set<string>(),pad=new Set<string>(),points=new Map<number,string>(),sx=0,sy=0
 let held=(k:string)=>keys.has(k)||pad.has(k)||Array.from(points.values()).includes(k)
 const heroes=[0,1,2,9],labels='ABCXYZ',titles=['Удар','Прыжок','Нога','Бросок','Блок','Супер']
@@ -20,14 +20,36 @@ let district=0,roof=false,metro=false,swap=-1
 function release(){keys.clear();points.clear();sx=sy=ttl=0}
 function checkpoint(){return profile.checkpoint}
 function launch(){
+ secret=false
+ if(district>=2){
+ for(let i=0;i<5;i++)asset((district===2?'club':'jade')+i)
+ if(district===3)asset('jade5')
+ for(let i=13;i<=18;i++)asset(String(i))
+ }
+
  metro=district===1;stage=new Stage(heroes[id],metro,lvl(heroes[id]),duo?heroes[id2]:undefined,lvl(heroes[id2]),profile.difficulty,district,roof);mode='play';release()
 }
 let cabinet=0,arc=new Arcade(0),arcReturn='menu'
-let preview=0
-const unlocked=(skin:number)=>!skin||(skin===1?!!(profile.done||profile.coins):!!(profile.done&8||profile.awards===7))
+let preview=0,boot=profile.crt?95:0
+const levels=['CASUAL','NORMAL','HARD','ARCADE LEGEND']
+const qualities=['LOW','NORMAL','ULTRA']
+const conclusions=['Перехват с частоты 94.0 ведёт на линию метро №9.','Кондуктор возил усилители в клуб After Hours.','В пульте DJ — схема передатчика школы Тигра.','Фантом заглушал тревогу. На башне кто-то ещё в эфире.']
+let secret=false
+const unlocked=(skin:number)=>!skin||(skin===1?!!(profile.done||profile.coins):!!(profile.done&8||(profile.awards&7)===7))
 function outfit(i:number){if(i<0)return 0;return mode==='wardrobe'?preview:profile.skins[i]||0}
 function face(i:number){return outfit(i)?asset('face'+i+'-'+outfit(i)):images[19+i]}
 function select(k:string,slot=0){
+ boot=0
+ if(mode==='play'&&stage.intro&&k==='enter'){stage.intro=0;return}
+ if(mode==='menu'&&k==='t'){duo=false;district=0;mode='map';return}
+ if(mode==='settings'){
+ if(k==='q'){profile.quality=(profile.quality+1)%3;persist();return}
+ if(k==='h'){profile.difficulty=(profile.difficulty+1)%4;persist();return}
+ if(k==='e'){exportSave();return}
+ if(k==='i'){importSave();return}
+ }
+ if(mode==='play'&&k==='f'&&stage.found){mode='hall';arcReturn='play';release();return}
+
  if(mode==='menu'&&k==='v'){mode='wardrobe';preview=profile.skins[id];return}
  if(mode==='wardrobe'){
  if(k==='escape')mode='menu'
@@ -37,7 +59,7 @@ function select(k:string,slot=0){
  if(k==='enter'||k==='j'){if(unlocked(preview)){profile.skins[id]=preview;persist();tone(740)}else tone(75)}
  return}
 
- if((mode==='menu'||mode==='pause')&&k==='m'&&mode==='menu'||(mode==='menu'||mode==='pause')&&k==='f'){
+ if((mode==='menu'||mode==='pause')&&k==='f'){
  arcReturn=mode;mode='hall';release();return}
  if(mode==='hall'){
  if(k==='escape')mode=arcReturn
@@ -62,7 +84,7 @@ function select(k:string,slot=0){
  if(mode==='play'){if(k==='escape'){mode='pause';release()}else if(['j','k','l','g','shift',' '].includes(k)){pending=k;ttl=7}return}
  if(mode==='map'&&district===3&&k==='r')roof=!roof
  if(mode==='map'&&['a','d','arrowright','arrowleft'].includes(k))district=(district+(['arrowleft','a'].includes(k)?districts()-1:1))%districts()
- if(k==='escape'&&mode==='controls'){mode='settings';return}
+ if(k==='escape'&&mode==='controls'){mode='settings';config=profile.pads[playerEdit=0];swap=-1;return}
  if(k==='escape'){mode=mode==='pause'?'play':mode==='settings'?back:'menu';return}
  if(mode==='pick'&&['arrowleft','arrowright','a','d'].includes(k))id=(id+(['a','arrowleft'].includes(k)?3:1))%4
  if(k==='s'&&['menu','pause'].includes(mode)){back=mode;mode='settings';return}
@@ -83,10 +105,13 @@ document.onvisibilitychange=()=>{if(document.hidden){release();if(mode==='play')
 oncontextmenu=e=>e.preventDefault()
 function pointer(e:PointerEvent){
  let b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*960/b.width,y=(e.clientY-b.top)*540/b.height
- if(points.get(e.pointerId)==='stick'){sx=Math.max(-1,Math.min(1,(x-130)/62));sy=Math.max(-1,Math.min(1,(y-424)/62));if(config.dpad){sx=Math.round(sx);sy=Math.round(sy)}return}
+ if(points.get(e.pointerId)==='stick'){sx=Math.max(-1,Math.min(1,(x-130)*config.sensitivity/62));sy=Math.max(-1,Math.min(1,(y-424)*config.sensitivity/62));if(config.dpad){sx=Math.round(sx);sy=Math.round(sy)}return}
  if(e.type!=='pointerdown')return
  unlock();canvas.setPointerCapture(e.pointerId)
  if(e.pointerType==='touch')touch=true
+ if(mode==='menu'&&y>397&&y<448&&x<320){select('t');return}
+ if(mode==='play'&&stage.found&&y>93&&y<145&&x<318){select('f');return}
+ if(mode==='play'&&!duo&&!stage.enemies.length&&y<280&&x>600){select('2');return}
  if(x>860&&y<70){select('escape');return}
  if(mode==='menu'&&y>449&&x>620){select('v');return}
  if(mode==='wardrobe'){select(y<162?x<480?'arrowleft':'arrowright':y<387?x<480?'a':'d':x<480?'k':'enter');return}
@@ -95,11 +120,12 @@ function pointer(e:PointerEvent){
  if(mode==='arcade'&&arc.over){select('enter');return}
  if(mode==='play'||mode==='arcade'){
  if(x<333&&![...points.values()].includes('stick')){points.set(e.pointerId,'stick');pointer(e)}
- else for(let [a,b,,k] of buttons())if(Math.hypot(x-a,y-b)<46*config.size){points.set(e.pointerId,k);select(k);break}
+ else for(let [a,b,,k] of buttons())if(Math.hypot(x-a,y-b)<46*config.size){points.set(e.pointerId,k);navigator.vibrate?.(9);select(k);break}
  return}
  if(mode==='map'){if(y>418)select('enter');else if(y<188)district=Math.min(districts()-1,Math.max(0,Math.round((x-135)/97)));else if(y<260)district=Math.min(districts()-1,Math.floor(x/240));else if(district===3)roof=!roof;return}
  if(mode==='controls'){
- if(y<98){playerEdit=1-playerEdit;config=profile.pads[playerEdit];swap=-1}
+ if(y<98&&x>690)config.sensitivity=config.sensitivity>=1.5?.75:config.sensitivity+.25
+ else if(y<98){playerEdit=1-playerEdit;config=profile.pads[playerEdit];swap=-1}
  else if(y>441){mode='settings';swap=-1;config=profile.pads[playerEdit=0]}
  else if(y<148)config.dpad=!config.dpad
  else if(y<201)config.size=Math.min(1.16,Math.max(.75,config.size+(x<480?-.08:.08)))
@@ -109,8 +135,10 @@ function pointer(e:PointerEvent){
  else{let b=config.bind;[b[i],b[swap]]=[b[swap],b[i]];swap=-1}}
  persist();return}
  if(mode==='settings'){
+ if(y<79){select(x<480?'h':'q');return}
+ if(y>485){select(x<480?'e':'i');return}
  if(y<295){let i=+(y>224);volume[i]=(volume[i]+(x<480?10:1))%11}
- else if(y<365){if(x<480)crt=!crt;else mode='controls'}
+ else if(y<365){if(x<480){profile.crt=(profile.crt+1)%3;crt=profile.crt>0;boot=crt?90:0}else mode='controls'}
  else if(y<425)canvas.requestFullscreen?.().catch(()=>{})
  else select('escape');persist()
  return}
@@ -139,10 +167,11 @@ function tick(){
  return down('shift')||down('b')&&down('l')?[11]:[' ','g','l','k','j'].flatMap((k,j)=>down(k)?[[15,8,3,5,4][j]]:[])
  }))
  if(old!==stage.wave){let {wave,score,ticks,peak,rescued,found}=stage;profile.checkpoint={id:stage.hero.id,second:stage.players[1]?.id,district,roof,wave,score,ticks,peak,rescued,found};persist()}
+ if(stage.found&&!secret){secret=true;profile.awards|=8;persist()}
  if(stage.state!=='fight'){
  mode=stage.state;localStorage.best=Math.max(stage.score,+(localStorage.best||0));release()
  if(mode==='won'){
- profile.done|=1<<district;profile.runs[+duo]++;profile.missions|=+stage.found+2*Number(stage.rescued)
+ profile.awards|=(stage.peak>=12?16:0)|(stage.teamHits?32:0)|(stage.rescued?64:0)|(stage.roof&&district===3?128:0);profile.done|=1<<district;profile.runs[+duo]++;profile.missions|=+stage.found+2*Number(stage.rescued)
  for(const p of stage.players)xp[p.id]=(xp[p.id]||0)+stage.reward+p.rescues*20
  persist()
  }}
@@ -188,6 +217,7 @@ function draw(){
  if(g.final&&g.enemies[0])box(330,126,300*Math.max(0,g.enemies[0].hp)/g.enemies[0].max,9,gold)
  }else if(g.final){let a=g.enemies[0];txt(names[g.lineup[g.wave][0]],650,45);box(511,55,360,16);if(a)box(511,55,360*Math.max(0,a.hp)/a.max,16,gold)}
  else txt('0'+(g.district+1)+'  /  '+campaign[g.district].toUpperCase(),700,51,19)
+ if(g.found)txt('F • ЗАЛ',282,116,15,gold)
  txt('XP '+(xp[h.id]||0)+'   LV '+g.level+'   '+Math.floor(g.ticks/60)+' s   '+(g.rescued?'✓ SOS  ':'')+(g.found?'◆':''),36,116,16,blue,'left')
  if(g.combo>0)txt(['D','C','B','A','S','SS','SSS'][Math.min(6,(g.combo-1)>>1)]+'  '+g.combo+' HITS',145,161,34,gold)
  if(h.move===15&&h.lock>0){
@@ -199,7 +229,7 @@ function draw(){
  if(g.intro){
  box(0,100,960,90,'#08051deb')
  c.drawImage(face(heroes.indexOf(h.id)),68,106,78,78);txt(g.district===3?['НОЧНОЙ РЫНОК','ПЕРЕУЛОК','ШКОЛА ТИГРА',g.roof?'КРЫШИ':'ШЁЛКОВЫЙ ХОД','JADE PHANTOM'][g.wave]:g.district===2?['ПАРКОВКА','VIP-БАР','ТАНЦПОЛ','ЗАКУЛИСЬЕ','DJ OVERDRIVE','JADE PHANTOM'][g.wave]:(g.metro?['ВХОД • ЛИНИЯ 9','ПЛАТФОРМА','ДЕПО','КОНДУКТОР','ОХРАНА','ФЛИП','РИТМ','СКАЛА','DJ OVERDRIVE','JADE PHANTOM']:['ПРОСПЕКТ','ВОКЗАЛ','ГАРАЖИ','РЕЗОНАНС'])[g.wave],480,138,29,gold)
- txt(g.district===3?'Чередуй приёмы. Фантом запоминает удары.':g.district===2?['Охрана перекрыла вход.','Спаси гостя у стойки.','В колонках спрятана запись.','Провода ведут за сцену.','Уходи из красной зоны!'][g.wave]:(g.metro?['Поезд идёт без машиниста.','Выведи пассажира к свету!','Забери ключ от передатчика.','Билеты в один конец.']:['Сигнал заглушил все частоты.','Найди выжившего у бара!','Ищи осколок сигнала.','Город слушает меня!'])[g.wave],480,173,20)
+ txt((g.district===3?'Чередуй приёмы. Фантом запоминает удары.':g.district===2?['Охрана перекрыла вход.','Спаси гостя у стойки.','В колонках спрятана запись.','Провода ведут за сцену.','Уходи из красной зоны!'][g.wave]:(g.metro?['Поезд идёт без машиниста.','Выведи пассажира к свету!','Забери ключ от передатчика.','Билеты в один конец.']:['Сигнал заглушил все частоты.','Найди выжившего у бара!','Ищи осколок сигнала.','Город слушает меня!'])[g.wave]).slice(0,Math.max(1,(g.final?140:50)-g.intro)*2),480,173,20)
  }
  if(touch&&mode==='play')padView()
  }
@@ -231,6 +261,8 @@ function draw(){
  }
  if(mode==='pause')txt('F  •  АВТОМАТЫ',480,515,18,blue)
  if(mode==='menu'){
+ txt('T  •  РАЙОН',190,427,18,blue)
+ txt('◆ '+profile.coins+'   ★ '+(profile.awards.toString(2).split('1').length-1),754,427,16,gold)
  txt('V  •  КОСТЮМЫ',762,471,18,blue);txt('F  •  АВТОМАТЫ',190,471,18,blue)
  txt('◆   1 9 9 4   ◆',480,64,29,gold)
  c.save();c.translate(480,0);c.transform(1,0,-.17,1,30,0)
@@ -239,7 +271,7 @@ function draw(){
  txt('Одна ночь. Один город. Никаких правил.',480,316,21)
  panel(215,340,310,54,pink);txt('▶   СОЛО',370,377,27,gold);panel(550,340,234,54);txt('2   ВДВОЁМ',666,377,24,blue)
  txt(checkpoint()?'C   ПРОДОЛЖИТЬ':'ENTER   /   ИГРАТЬ',480,427,18,blue)
- txt('S   НАСТРОЙКИ',480,471,18);txt('1.2 DEV',61,515,15);txt('BEST  '+(localStorage.best||0),865,515,16,gold)}
+ txt('S   НАСТРОЙКИ',480,471,18);txt('1.2',61,515,15);txt('BEST  '+(localStorage.best||0),865,515,16,gold)}
  if(mode==='pick'){
  txt((picking2?'P2':duo?'P1':'')+'  ВЫБЕРИ БОЙЦА',480,54,34)
  for(let i=0;i<4;i++){let x=120+i*240,col=i===(picking2?id2:id)?gold:'#756f92'
@@ -247,13 +279,26 @@ function draw(){
  txt(names[heroes[i]],x,346,26,col);txt(['БОКС • СИЛА 5','УШУ • СКОРОСТЬ 5','АКРОБАТИКА','КОНТРАТАКИ'][i],x,385,16)}
  txt('◀     ENTER  /  КАРТА     ▶',480,462,25,gold)
  txt('WASD  ходьба    J/K  удары    L  прыжок    B  блок    G  бросок    Shift  рывок    Space  супер',480,512,16)}
+ if(mode==='settings'){
+ txt('H  •  '+levels[profile.difficulty],317,54,20,gold)
+ txt('Q  •  '+qualities[profile.quality],644,54,20,blue)
+ txt('E    Экспорт',318,518,19);txt('I    Импорт',639,518,19)
+ }
  if(mode==='map'||mode==='controls')extraUI();if(mode==='settings'||mode==='pause'){
  panel(210,74,540,415);txt(mode==='pause'?'ПАУЗА':'НАСТРОЙКИ',480,140,38,gold)
- ;(mode==='pause'?['','ENTER   ПРОДОЛЖИТЬ','S   НАСТРОЙКИ','','M   В МЕНЮ']:['−   Музыка   '+volume[0]+'   +','−   Эффекты   '+volume[1]+'   +','CRT '+(crt?'ВКЛ':'ВЫКЛ')+'     |     Контроллер','На весь экран','Назад']).forEach((s,i)=>txt(s,480,206+i*61))}
+ ;(mode==='pause'?['','ENTER   ПРОДОЛЖИТЬ','S   НАСТРОЙКИ','','M   В МЕНЮ']:['−   Музыка   '+volume[0]+'   +','−   Эффекты   '+volume[1]+'   +','CRT '+(crt?String(profile.crt):'ВЫКЛ')+'     |     Контроллер','На весь экран','Назад']).forEach((s,i)=>txt(s,480,206+i*61))}
  if(['lost','won'].includes(mode)){txt(mode==='won'?'РАЙОН ОСВОБОЖДЁН':'GAME OVER',480,246,52,gold);txt(g.score+'   /   ENTER',480,315);if(mode==='won'){
- txt(h.id===9?(g.metro?'Мисти: «Это его голос. Он зовёт меня к башне».':'Мисти: «В записи слышен поезд. Брат жив!»'):(g.metro?'Диспетчер: «Источник сигнала над городом».':'Диспетчер: «След ведёт на линию 9». '),480,462,20)
+ txt(conclusions[g.district],480,460,20)
+ if(duo)txt(g.players.map((a,i)=>'P'+(i+1)+'   '+a.points+'   /   '+a.hits+' HIT   /   '+a.rescues+' SOS').join('       '),480,502,18,blue)
  txt('+'+g.reward+' XP    LV '+lvl(h.id)+'    •    КАСКАД ОТКРЫТ',480,365,22,blue);txt((g.rescued?'SOS ✓   ':'')+(g.found?'◆ ✓   ':'')+(g.peak>=6?'6 HITS ✓  ':'')+(g.ticks<3600?'60 s ✓':''),480,405,20,gold)}}
- if(crt)for(let y=0;y<540;y+=3)box(0,y,960,1,'#0004')
+ if(boot>0){
+ box(0,0,960,540);boot--
+ panel(305,95+boot,350,240,pink);box(320,130+boot,320,115,'#37235a')
+ txt('MIDNIGHT',480,190+boot,42,blue);txt('SYSTEM',480,226+boot,31,pink)
+ for(let i=0;i<30;i++)box(331+i*10,290+boot,6,36,gold)
+ txt('POWER   •   94',480,462,22,blue)
+ }
+ if(crt)for(let y=0;y<540;y+=3)box(0,y,960,1,profile.crt===1?'#0003':'#0007')
 }
 music(()=>mode==='arcade'?9+cabinet:mode==='won'?4:mode!=='play'?0:stage.final?[3,3,7,8][stage.district]:[1,2,5,6][stage.district],
  ()=>mode!=='play'?0:!stage.enemies.length?-1:Math.max(...stage.players.map(p=>p.combo),stage.phase===3?8:0),()=>stage.beat)
@@ -309,7 +354,7 @@ function padView(){
 function extraUI(){
  panel(65,30,830,480)
  if(mode==='controls'){
- txt('КОНТРОЛЛЕР   P'+(1+playerEdit)+'  ⇄',480,83,30,gold)
+ txt('× '+config.sensitivity,783,82,20,blue);txt('КОНТРОЛЛЕР   P'+(1+playerEdit)+'  ⇄',480,83,30,gold)
  txt(config.dpad?'◀    Крестовина    ▶':'◀    Джойстик    ▶',480,134)
  txt('−    Размер   '+Math.round(config.size*100)+'%    +',480,187)
  txt('−    Непрозрачность   '+Math.round(config.opacity*100)+'%    +',480,240)
@@ -326,7 +371,7 @@ function extraUI(){
  
  c.drawImage(face(id),111,262,129,129)
  txt(names[heroes[id]]+'    /    '+(xp[heroes[id]]||0)+' XP',268,286,21,blue,'left')
- txt(district===2?'Этот бит управляет толпой. Вырубим пульт.':(district===1?['Я слышу гул под рельсами.','Перехвачу поезд у депо.','Провожу людей к выходу.','В вагоне осталась запись голоса брата.']:['Верну свет на улицы.','Найду антенну на вокзале.','Вытащу людей из оцепления.','Брат пропал в ночь сигнала. Иду по следу.'])[id],268,325,20,'white','left')
+ txt(duo?names[heroes[id2]]+' со мной. Прикрой, пока я ищу сигнал!':district===3?'В переулке есть ход. Или рискнём на крышах?':district===2?'Этот бит управляет толпой. Вырубим пульт.':(district===1?['Я слышу гул под рельсами.','Перехвачу поезд у депо.','Провожу людей к выходу.','В вагоне осталась запись голоса брата.']:['Верну свет на улицы.','Найду антенну на вокзале.','Вытащу людей из оцепления.','Брат пропал в ночь сигнала. Иду по следу.'])[id],268,325,20,'white','left')
  txt(['Победи Резонанса','Останови Кондуктора','Сорви сет DJ Overdrive',roof?'R • Крыши / найди ◆ за +75 XP':'R • Тайный проход через рынок'][district],268,368,23,gold,'left')
  txt('Бонусы по 50 XP    /    спаси жителя • найди ◆ • 6 ударов • до 60 с',480,420,17)
  txt('◀     ENTER    /    В БОЙ     ▶',480,474,26,blue)

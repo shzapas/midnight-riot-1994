@@ -47,3 +47,23 @@ export function persist(){
  return true
  }catch{return false}
 }
+export function exportSave(){
+ const blob=new Blob([JSON.stringify(profile,null,2)],{type:'application/json'})
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(blob);link.download='midnight-1994.json';link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+}
+export function importSave(){
+ const file=document.createElement('input');file.type='file';file.accept='.json'
+ file.onchange=async()=>{
+ const item=file.files?.[0];if(!item)return
+ try{
+ if(item.size>65536)throw Error()
+ const value=parse(await item.text())
+ if(!confirm('Загрузить сохранение? Текущий прогресс останется в резервной копии.'))return
+ localStorage.setItem('riot12.import-backup',JSON.stringify(profile))
+ localStorage.setItem('riot12',JSON.stringify(value));location.reload()
+ }catch{alert('Файл не загружен. Проверьте формат и свободное место.')}
+ }
+ file.click()
+}

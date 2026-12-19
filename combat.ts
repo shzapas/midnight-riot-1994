@@ -34,7 +34,7 @@ export class Stage{
  constructor(id:number,public metro=false,level=1,second?:number,level2=1,public difficulty=1,public district=metro?1:0,public roof=false){this.players=[new Player(id,320,451,level)];if(second!==undefined)this.join(second,level2);this.spawn()}
  spawn(){this.beat=this.danger=0;this.reinforced=false;this.shock=0;this.box=1;this.enemies=this.lineup[this.wave].map((id,i)=>new Actor(id,[738,110,870][i],410+39*i));if(this.players.length===2)this.enemies.push(new Actor(this.wave%2?7:4,600,495));this.intro=this.final?140:50}
  spark(a:Actor){
- for(let i=0;i<18;i++)this.particles.push([a.x,a.y-77-a.z,Math.random()*22-11,Math.random()*18-10,15])
+ for(let i=0;i<18&&this.particles.length<150;i++)this.particles.push([a.x,a.y-77-a.z,Math.random()*22-11,Math.random()*18-10,15])
  }
  attack(m:number,h=this.hero,team=false){
  if(h.hp<=0)return

@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict')
+global.localStorage={getItem:()=>null}
+const {Pads}=require(process.argv[2]+'/input.js')
+const pads=new Pads()
+let devices=[],events=[]
+Object.defineProperty(global,'navigator',{value:{getGamepads:()=>devices}})
+const pad=(index,x)=>({index,axes:[x,0],buttons:[{pressed:true}]})
+const poll=duo=>pads.poll(duo,(key,id)=>events.push([key,id]))
+devices=[pad(3,1)]
+poll(false)
+poll(true)
+assert.deepEqual(events,[['j',0]])
+assert.deepEqual(pads.axes,[[0,0],[1,0]])
+devices.push(pad(7,-1))
+poll(true)
+assert.deepEqual(pads.axes,[[-1,0],[1,0]])
+devices.reverse()
+poll(true)
+assert.deepEqual(pads.axes,[[-1,0],[1,0]])
+devices.pop()
+poll(true)
+assert.deepEqual(pads.axes,[[-1,0],[0,0]])
+devices=[]
+poll(true)
+assert(pads.held.every(s=>s.size===0))
+console.log('stable controller ownership and button edges passed')

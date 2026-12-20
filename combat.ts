@@ -8,7 +8,8 @@ export class Actor{
  act(move:number,d=0){if(move!==this.move||d)this.age=0;this.move=move;this.lock=d}
  get z(){return 98*Math.sin(Math.PI*this.air/38)}
  tick(){this.age++;if(this.lock>0)this.lock--;if(this.air)this.air--;this.cd--;this.x+=this.push;this.push*=.82;this.bound()}
- bound(){this.x=Math.max(52,Math.min(908,this.x));this.y=Math.max(389,Math.min(515,this.y))}
+ margin=0
+ bound(){this.x=Math.max(52-this.margin,Math.min(908+this.margin,this.x));this.y=Math.max(389,Math.min(515,this.y))}
 }
 export class Player extends Actor{
  charges=0;swing=0
@@ -183,7 +184,7 @@ export class Stage{
  this.enemies=[[11,10],[5,11],[10,7,11]][this.wave].map((id,i)=>new Actor(id,[70,890,110][i],410+38*i))
  this.flash='ПОДКРЕПЛЕНИЕ';this.flashTime=80;return
  }
- if(!this.enemies.length){if(this.final){this.reward=(this.district===3&&this.roof&&this.found?175:100)+50*(+this.rescued + +this.found + +(this.ticks<3600) + +(this.peak>=6));this.state='won';this.players.forEach(p=>p.act(16))}else if(alive.every(h=>h.x>850)){this.wave++;this.players.forEach((p,i)=>{p.x=160+i*95});this.spawn()}return}
+ if(!this.enemies.length){if(this.final){this.reward=(this.district===3&&this.roof&&this.found?175:100)+50*(+this.rescued + +this.found + +(this.ticks<3600) + +(this.peak>=6));this.state='won';this.players.forEach(p=>p.act(16))}else if(alive.every(h=>h.x>850+h.margin)){this.wave++;this.players.forEach((p,i)=>{p.x=160+i*95});this.spawn()}return}
  this.beat++
  const bossActor=this.enemies.find(a=>(a.id===17||a.id===20)&&a.hp>0)
  const jade=this.enemies.find(a=>(a.id===18||a.id===21)&&a.hp>0)

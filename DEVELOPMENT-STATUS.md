@@ -72,3 +72,7 @@ main 3d411c3decdf47d9616d801990817f3a18403183, gh-pages 30c6d25d4cd7b65a5dcfb723
 ## 1.3.0-dev • Cinematic campaign pass
 
 From 3a3ab52, six sequential campaign districts, nine market encounters, Misty's lantern route and epilogue, two new bosses, unlocked GHOST in campaign, a currency shop, FM player and eight new original stereo recordings. The first six-area Misty keyboard run passed on Chromium and WebKit before the second enemy atlas and shop UI. Repeat on the integrated build. Boss Rush now has six rounds. Four poses per new enemy are temporary. Remaining work includes animation in-betweens, individual costumes, continuous interiors, cranes and interactive laboratory terminals. No release or deployment.
+
+## Display and input pass
+
+Classic preserves the original 960×540 framing. Z cycles modes in menu/pause. Widescreen adds lateral fighting room in 16:9. F11 requests browser fullscreen and adjusts the canvas width in landscape. The home-screen manifest requests standalone mode, which does not guarantee hiding system UI. Settings → controller → R edits the six buttons and stick. npm test passed locally, plus display-test.mjs in Chromium and WebKit (844×390 and rotated window, not hardware). No physical device testing.

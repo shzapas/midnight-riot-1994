@@ -1,12 +1,13 @@
 export const ids=[0,1,2,9,19]
-export const padDefaults=()=>({dpad:false,size:1,opacity:.7,bind:[0,1,2,3,4,5],sensitivity:1})
+export const padDefaults=()=>({positions:[] as (number[]|null)[],dpad:false,size:1,opacity:.7,bind:[0,1,2,3,4,5],sensitivity:1})
 type Controls=ReturnType<typeof padDefaults>
 export type Checkpoint={id:number,second?:number,district:number,wave:number,score:number,ticks:number,peak:number,found:boolean,rescued:boolean,roof?:boolean}
 const empty=()=>({schema:12,ghost:false,lantern:false,tailor:false,impulse:[0,0,0,0],leaf:[0,0,0,0],paths:[0,0,0,0],xp:{} as Record<number,number>,pads:[padDefaults(),padDefaults()],volume:[4,6],checkpoint:null as Checkpoint|null,done:0,awards:0,missions:0,skins:[0,0,0,0],fx:[0,0,0,0],boards:[[],[],[]] as number[][],records:[0,0,0],runs:[0,0],difficulty:1,quality:1,crt:0,coins:0})
 const number=(n:unknown,max=1e9)=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<=max
 const list=(v:any,n:number,max:number)=>Array.isArray(v)&&v.length===n&&v.every(x=>number(x,max))
 function validPad(p:Controls){
- return p&&typeof p.dpad==='boolean'&&list(p.bind,6,5)&&new Set(p.bind).size===6&&
+ if(p&&typeof p==='object'&&p.positions===undefined)p.positions=[]
+ return p&&Array.isArray(p.positions)&&p.positions.length<=7&&p.positions.every(pt=>pt===null||list(pt,2,960)&&pt[1]<=540)&&typeof p.dpad==='boolean'&&list(p.bind,6,5)&&new Set(p.bind).size===6&&
  [p.opacity,p.size,p.sensitivity].every(Number.isFinite)&&p.opacity>=.24&&p.opacity<=1&&p.size>=.74&&p.size<=1.17&&p.sensitivity>=.5&&p.sensitivity<=2
 }
 function validPoint(c:Checkpoint){

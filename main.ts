@@ -1,3 +1,4 @@
+import {view,display} from './display'
 import {art,pose,paint} from './streetArt'
 import {avenue,weather} from './streetLight'
 import {city,villain,fighters} from './city'
@@ -27,10 +28,16 @@ const xp=profile.xp,pads=new Pads()
 let duo=false,id2=1,picking2=false,joining=false
 const p2=['1','2','3','4','5','6']
 const lvl=(hero:number)=>1+Math.floor((xp[hero]||0)/100)
-const buttons=()=>Array.from(labels,(l,i):[number,number,string,string]=>[790+(i%3-1)*95*config.size,412+(i<3?46:-46)*config.size,l,actions[config.bind[i]]])
+const layout=()=>config.positions
+const stick=()=>layout()[6]||[130,424]
+let drag=-1,owner=-1
+const buttons=()=>Array.from(labels,(l,i):[number,number,string,string]=>{
+ const [x,y]=layout()[i]||[790+(i%3-1)*95*config.size,412+(i<3?46:-46)*config.size]
+ return [x,y,l,actions[config.bind[i]]]
+})
 const districts=()=>profile.done&16?6:profile.done&8?5:profile.done&4?4:3
 let district=0,roof=false,metro=false,swap=-1
-function release(){keys.clear();points.clear();sx=sy=ttl=0}
+function release(){drag=owner=-1;keys.clear();points.clear();sx=sy=ttl=0}
 function checkpoint(){return profile.checkpoint}
 function applyPaths(){
  for(const fighter of stage.players){
@@ -71,6 +78,13 @@ const tracks=['Cold Start','Wet Concrete','Negative Rail','Static Hammer','Light
 let song=18
 const market=()=>district===3&&!stage.enemies.length&&[1,2,3,4,5].includes(stage.zone)
 function select(k:string,slot=0){
+ if(k==='f11'){display(view.mode===2?0:2);return}
+ if(['menu','pause','settings'].includes(mode)&&k==='z'){display((view.mode+1)%3);return}
+ if(mode==='controls'&&k==='r'){mode='layout';release();return}
+ if(mode==='layout'){
+ if(k==='r'){config.positions=[];persist()}
+ if(k==='escape'||k==='enter'){mode='controls';release();persist()}
+ return}
  if(mode==='menu'&&k==='p'){mode='radio';return}
  if(mode==='radio'){
  if(['escape','enter'].includes(k))mode='menu'
@@ -161,17 +175,33 @@ function select(k:string,slot=0){
  else if(mode==='map')launch()
  else mode=mode==='menu'?'pick':mode==='pause'?'play':mode==='settings'?back:'menu'
 }
-onkeydown=e=>{unlock();let k=e.key.toLowerCase();if(!e.repeat)select(k);keys.add(k)}
+onkeydown=e=>{unlock();let k=e.key.toLowerCase();if(k==="f11")e.preventDefault();if(!e.repeat)select(k);keys.add(k)}
 onkeyup=e=>{keys.delete(e.key.toLowerCase())}
 onblur=()=>{release();if(mode==='play')mode='pause'}
 document.onvisibilitychange=()=>{if(document.hidden){release();if(mode==='play')mode='pause'}}
 oncontextmenu=e=>e.preventDefault()
 function pointer(e:PointerEvent){
- let b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*960/b.width,y=(e.clientY-b.top)*540/b.height
- if(points.get(e.pointerId)==='stick'){sx=Math.max(-1,Math.min(1,(x-130)*config.sensitivity/62));sy=Math.max(-1,Math.min(1,(y-424)*config.sensitivity/62));if(config.dpad){sx=Math.round(sx);sy=Math.round(sy)}return}
+ let b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*canvas.width/b.width-view.side,y=(e.clientY-b.top)*540/b.height
+ if(mode==='layout'){
+ if(e.type==='pointerdown'){
+ if(y<74){select(x<480?'r':'enter');return}
+ if(owner!==-1)return
+ drag=[...buttons(),stick()].findIndex(([a,b])=>Math.hypot(x-Number(a),y-Number(b))<53*config.size)
+ if(drag<0)return
+ owner=e.pointerId;canvas.setPointerCapture(owner)
+ }
+ if(e.pointerId===owner&&drag>=0){
+ const r=(drag===6?88:44)*config.size
+ config.positions[drag]=[Math.round(Math.max(r,Math.min(960-r,x))),Math.round(Math.max(75+r,Math.min(540-r,y)))]
+ }
+ return}
+ if(points.get(e.pointerId)==='stick'){sx=Math.max(-1,Math.min(1,(x-stick()[0])*config.sensitivity/(62*config.size)));sy=Math.max(-1,Math.min(1,(y-stick()[1])*config.sensitivity/(62*config.size)));if(config.dpad){sx=Math.round(sx);sy=Math.round(sy)}return}
  if(e.type!=='pointerdown')return
  if(mode==='menu'&&y>490&&x>300&&x<660){select('f3');return}
  unlock();canvas.setPointerCapture(e.pointerId)
+ if((mode==='menu'||mode==='pause')&&x>692&&y<76){select(x>862?'f11':'z');return}
+ if(mode==='controls'&&y>441&&x<480){select('r');return}
+ if(x<0||x>=960)return
  if(mode==='radio'){select(y>365?'enter':x<480?'arrowleft':'arrowright');return}
  if(mode==='menu'&&x<228&&y<78){select('p');return}
  if(mode==='play'&&market()&&y>178&&y<279&&x<340){select('e');return}
@@ -190,7 +220,7 @@ function pointer(e:PointerEvent){
  if(mode==='hall'){cabinet=Math.min(2,Math.floor(x/320));select('enter');return}
  if(mode==='arcade'&&arc.over){select('enter');return}
  if(mode==='play'||mode==='arcade'){
- if(x<333&&![...points.values()].includes('stick')){points.set(e.pointerId,'stick');pointer(e)}
+ if(Math.hypot(x-stick()[0],y-stick()[1])<110*config.size&&![...points.values()].includes('stick')){points.set(e.pointerId,'stick');pointer(e)}
  else for(let [a,b,,k] of buttons())if(Math.hypot(x-a,y-b)<46*config.size){points.set(e.pointerId,k);navigator.vibrate?.(9);select(k);break}
  return}
  if(mode==='map'){if(y>418)select('enter');else if(y<188)district=Math.min(districts()-1,Math.max(0,Math.round((x-135)/138)));else if(y<260)district=Math.min(districts()-1,Math.floor(x/160));else if(district===3)roof=!roof;return}
@@ -210,7 +240,7 @@ function pointer(e:PointerEvent){
  if(y>485){select(x<480?'e':'i');return}
  if(y<295){let i=+(y>224);volume[i]=(volume[i]+(x<480?10:1))%11}
  else if(y<365){if(x<480){profile.crt=(profile.crt+1)%3;crt=profile.crt>0;boot=crt?90:0}else mode='controls'}
- else if(y<425)canvas.requestFullscreen?.().catch(()=>{})
+ else if(y<425)select('f11')
  else select('escape');persist()
  return}
  if(mode==='pick'&&y<427){if(picking2)id2=Math.floor(x*heroes.length/960);else id=Math.floor(x*heroes.length/960);return}
@@ -218,7 +248,7 @@ function pointer(e:PointerEvent){
  select(mode==='menu'&&y>396&&y<448?'c':mode==='pause'&&y>399?'m':['menu','pause'].includes(mode)&&y>(mode==='menu'?448:325)?'s':'enter')
 }
 canvas.onpointerdown=canvas.onpointermove=pointer
-canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{if(points.get(e.pointerId)==='stick')sx=sy=0;points.delete(e.pointerId)}
+canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{if(owner===e.pointerId){owner=drag=-1;persist()}if(points.get(e.pointerId)==='stick')sx=sy=0;points.delete(e.pointerId)}
 function tick(){
  time++
  pads.poll((duo||picking2)&&!['menu','hall','arcade','wardrobe'].includes(mode),(k,i)=>{
@@ -235,6 +265,7 @@ function tick(){
  const dir=(k:string,a:string)=>+(pads.held[i].has(k)||!i&&keys.has(k)||(!duo||i===1)&&keys.has('arrow'+a))
  return [(!i?sx:0)||pads.axes[i][0]||dir('d','right')-dir('a','left'),(!i?sy:0)||pads.axes[i][1]||dir('s','down')-dir('w','up'),pressed(i,'b')]
  }
+ for(const actor of [...stage.players,...stage.enemies])actor.margin=view.margin
  let old=stage.wave
  stage.step(...motion(0),motion(1))
  if(ttl>0)ttl--
@@ -274,13 +305,20 @@ function sprite(a:Actor,scale=1){
 function circle(x:number,y:number,r:number,col:string){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
 function draw(){
  let g=stage,play=['play','pause','won','lost'].includes(mode),n=play?Math.min(2,g.wave):0,h=g.hero
+ c.setTransform(1,0,0,1,view.side,0)
  c.imageSmoothingEnabled=false;c.save()
  if(play)c.translate(g.shake*(Math.random()-.5),0)
  if(play&&g.district>=3){if(!city(c,g,time,profile.quality))avenue(c,g.camera,time)}
  else if(play&&g.district===2)club(g)
  else if(!play||!g.district&&!g.wave){avenue(c,play?g.camera:480+Math.sin(time/140)*320,time);if(profile.quality)weather(c,time)}
  else scenery(g.metro,n,g.camera)
-  if(play){
+ if(view.side){
+ // Overscan the painted scenery uniformly, keeping the pavement at the actors' feet.
+ const z=canvas.width/960
+ c.drawImage(canvas,view.side,0,960,540,-view.side,378*(1-z),canvas.width,540*z)
+ }
+ if(play){
+ c.save();c.translate(480,380);c.scale(view.zoom,view.zoom);c.translate(-480,-380)
  if(g.wave===1&&!g.rescued){let citizen=new Actor(1,690,405);citizen.move=10;sprite(citizen,.73);txt('SOS',690,275,22,gold)}
  if(g.wave===2&&!g.found)txt('◆',286,486+Math.sin(time/9)*4,32,blue)
  if(g.shock>0){for(let i=0;i<42;i++)box(320+i*10,450+Math.sin(i*2+time)*14,12,5,blue)}
@@ -296,6 +334,7 @@ function draw(){
  if(g.enemies.includes(a)&&a.hp>0){let y=a.y-([8,12,17,18,20,21].includes(a.id)?225:170);txt(a.move===15?'⚠  !':names[a.id],a.x,y,15,a.move===15?gold:'white');box(a.x-32,y+4,64,5);box(a.x-32,y+4,64*a.hp/a.max,5,pink)}
  }
  for(let [x,y] of g.particles){box(x,y,12,3,pink);box(x+4,y-4,3,11,gold);box(x+3,y,6,3,"white")}
+ c.restore()
  panel(22,18,409,75,pink);c.drawImage(face(heroes.indexOf(h.id)),0,0,84,84,353,20,75,70);txt(names[h.id]+'   × '+g.lives,40,44,21,'white','left');txt(String(g.score).padStart(6,'0'),335,44,20,gold,'right')
  box(40,52,294*Math.max(0,h.hp)/h.max,16,pink);box(40,74,g.energy*2.94,9,blue)
  txt('START',905,51,19)
@@ -310,7 +349,7 @@ function draw(){
  txt('XP '+(xp[h.id]||0)+'   LV '+g.level+'   '+Math.floor(g.ticks/60)+' s   '+(g.rescued?'✓ SOS  ':'')+(g.found?'◆':''),36,116,16,blue,'left')
  if(g.combo>0)txt(['D','C','B','A','S','SS','SSS'][Math.min(6,(g.combo-1)>>1)]+'  '+g.combo+' HITS',145,161,34,gold)
  if(h.move===15&&h.lock>0){
- c.save();c.strokeStyle=[[pink,gold,blue,'#d3a1ff','#adff60'][heroes.indexOf(h.id)],'#fc842d','#65ffbd'][profile.fx[heroes.indexOf(h.id)]];c.lineWidth=7;c.globalAlpha=h.lock/32
+ c.save();c.translate(480,380);c.scale(view.zoom,view.zoom);c.translate(-480,-380);c.strokeStyle=[[pink,gold,blue,'#d3a1ff','#adff60'][heroes.indexOf(h.id)],'#fc842d','#65ffbd'][profile.fx[heroes.indexOf(h.id)]];c.lineWidth=7;c.globalAlpha=h.lock/32
  for(let j=0;j<4;j++){c.beginPath();c.ellipse(h.x,h.y-65-h.z,38+h.age*6,33+h.age*2,j*.8,time/6,time/6+4);c.stroke()}c.restore()}
  if(g.final&&g.district>=2)txt('PHASE '+g.phase,480,100,14,gold)
  if(g.flashTime>0)txt(g.flash,480,184,26,blue)
@@ -325,7 +364,9 @@ function draw(){
  if(touch&&mode==='play')padView()
  }
  c.restore()
- if(mode!=='play')box(0,0,960,540,'#09082290')
+ if(mode!=='play')box(-view.side,0,canvas.width,540,'#09082290')
+ if(mode==='layout'){txt('R   •   СБРОС',204,51,21,gold);txt('ENTER   •   ГОТОВО',740,51,21,blue);padView()}
+ if(mode==='menu'||mode==='pause'){txt('Z  '+view.name,770,48,17,blue);txt('⛶  F11',905,48,18,gold)}
  if(mode==='wardrobe'){
  panel(68,35,824,470);txt('◀     '+names[heroes[id]]+'    /    LV '+lvl(heroes[id])+'     ▶',480,91,31,gold)
  c.drawImage(face(id),120,145,145,145)
@@ -442,7 +483,7 @@ function draw(){
  for(let i=0;i<30;i++)box(331+i*10,290+boot,6,36,gold)
  txt('POWER   •   94',480,462,22,blue)
  }
- if(crt)for(let y=0;y<540;y+=3)box(0,y,960,1,profile.crt===1?'#0003':'#0007')
+ if(crt)for(let y=0;y<540;y+=3)box(-view.side,y,canvas.width,1,profile.crt===1?'#0003':'#0007')
 }
 music(()=>mode==='radio'?song:mode==='shop'?21:mode==='arcade'?9+cabinet:mode==='won'?district===5?25:4:mode!=='play'?0:stage.final?[3,24,7,8,15,17][stage.district]:!district&&stage.misty?22:!district&&stage.hero.id===19?23:[1,2,5,20,14,16][stage.district],
  ()=>mode!=='play'?0:!stage.enemies.length?-1:Math.max(...stage.players.map(p=>p.combo),stage.phase===3?8:0),()=>stage.beat)
@@ -481,7 +522,7 @@ function scenery(underground:boolean,n:number,hx:number){
 function padView(){
  c.save();c.globalAlpha=config.opacity
  const r=config.size
- c.translate(130,424);c.scale(r,r)
+ c.translate(stick()[0],stick()[1]);c.scale(r,r)
  if(config.dpad){
  box(-87,-28,174,56);box(-28,-87,56,174)
  for(let i=0;i<4;i++){txt('▲',0,-51,20,blue);c.rotate(Math.PI/2)}
@@ -503,7 +544,7 @@ function extraUI(){
  txt('−    Размер   '+Math.round(config.size*100)+'%    +',480,187)
  txt('−    Непрозрачность   '+Math.round(config.opacity*100)+'%    +',480,240)
  for(let i=0;i<6;i++)txt(labels[i]+'   '+titles[config.bind[i]],260+i%3*220,i<3?400:313,22,i===swap?gold:blue)
- txt('Коснитесь двух кнопок для обмена    •    НАЗАД',480,481,20)
+ txt('R  •  РАСПОЛОЖЕНИЕ',285,481,19,blue);txt('НАЗАД',684,481,19)
  return}
  txt('ГОРОД   /   00:01     •     LV '+lvl(heroes[id]),480,80,28,gold)
  for(let i=0;i<6;i++){

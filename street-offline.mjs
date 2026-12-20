@@ -6,6 +6,8 @@ for(const path of [...readdirSync('public/street').map(n=>'street/'+n),'city/str
 }
 const [bundle]=await build({configFile:false,publicDir:false,build:{write:false,lib:{entry:'street.ts',formats:['iife'],name:'Street'}}})
 const html=read('index.html','utf8').replace(/<script.*?<\/script>/,'')
+ .replace(/<link [^>]+>/g,'')
+ .replace('<title>','<link rel="icon" href="data:image/svg+xml;base64,'+read('public/riot.svg').toString('base64')+'"><title>')
 const loader=`
 const offlineAssets=${JSON.stringify(assets)}
 const originalFetch=window.fetch.bind(window)

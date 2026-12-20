@@ -31,3 +31,18 @@
 |15|Iron Lungs|IRON DOCK, резерв|142|
 |16|Cold Glass|Лаборатория, резерв|118|
 |17|Recursive Pulse|ECHO PRIME, резерв|150|
+
+## Retrowave • 1.3.0-dev
+
+Исходник восьми новых стереозаписей — retrowave.py. Для рендера нужны NumPy и FFmpeg. Все партии синтезированы локально. Полное прослушивание и финальное сведение остаются открытыми задачами.
+
+| Файл | Тема | BPM |
+|---|---|---|
+|18|Midnight Highway|134|
+|19|Neon Memories|96|
+|20|Red Lantern Dreams|109|
+|21|Tokyo Rain|86|
+|22|Misty’s Theme|102|
+|23|Ghost Protocol|126|
+|24|Electric Revenge|148|
+|25|Last Night in 1994|98|

@@ -1,8 +1,8 @@
 import {Actor,Stage} from './combat'
 
 export const events=['RAINFALL AVENUE','ТРЕНИРОВКА','ТУРНИР','ВЫЖИВАНИЕ','BOSS RUSH']
-export const bosses=[8,12,17,18]
-export const bossNames=['RESONANCE','CONDUCTOR','OVERDRIVE','PHANTOM']
+export const bosses=[8,12,17,18,20,21]
+export const bossNames=['RESONANCE','CONDUCTOR','OVERDRIVE','PHANTOM','IRON DOCK','ECHO PRIME']
 export class Ring extends Stage{
  round=0
  best=0
@@ -45,7 +45,7 @@ export class Ring extends Stage{
  try{localStorage.setItem('ring13.'+this.event,String(this.best))}catch{}
  }
  if(this.state!=='won'||!this.event)return
- if(this.event===2&&this.round>=2||this.event===4&&this.round>=3)return
+ if(this.event===2&&this.round>=2||this.event===4&&this.round>=bosses.length-1)return
  this.round++
  this.resetRound()
  }

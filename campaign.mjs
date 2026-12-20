@@ -40,11 +40,11 @@ async function run(driver){
  if(level===3&&duo)await key('r')
  await key('Enter')
  await p.waitForFunction(()=>read().mode==='play'&&!read().stage.intro)
- const actual=await p.evaluate(()=>read().stage.players.map(p=>[0,1,2,9].indexOf(p.id)).join(''))
+ const actual=await p.evaluate(()=>read().stage.players.map(p=>[0,1,2,9,19].indexOf(p.id)).join(''))
  assert.equal(actual,pair)
  assert.equal(await p.evaluate(()=>read().stage.district),level)
  if(level===3)assert.equal(await p.evaluate(()=>read().stage.roof),duo)
- if(process.env.REAL)await track([1,2,5,6][level])
+ if(process.env.REAL)await track(!level&&pair.includes('3')?22:[1,2,5,20,14,16][level])
  await shot((duo?'coop':'solo')+level)
  await p.evaluate(()=>{
  let held=new Set();window.bounds=true;window.t0=performance.now();window.count=0
@@ -69,13 +69,13 @@ async function run(driver){
  }
  bot()
  })
- await p.waitForFunction(()=>read().stage.wave===(read().stage.district>=2?4:3)&&!read().stage.intro,null,{timeout:85000})
- if(process.env.REAL)await track([3,3,7,8][level])
+ await p.waitForFunction(()=>read().stage.wave===[3,3,4,8,3,3][read().stage.district]&&!read().stage.intro,null,{timeout:85000})
+ if(process.env.REAL)await track([3,24,7,8,15,17][level])
  await shot((duo?'duoboss':'boss')+level)
  await p.waitForFunction(()=>read().mode==='won',null,{timeout:60000})
  if(process.env.REAL){
  console.log('FPS',driver.name(),pair,level,await p.evaluate(()=>[1000*window.count/(performance.now()-window.t0),performance.memory?.usedJSHeapSize]))
- await track(4)}
+ await track(level===5?25:4)}
  await shot(duo?'coop-win':'win')
  let summary=await p.evaluate(()=>{let {stage:s}=read();return [s.district,s.wave,s.teamHits,s.reward,s.players.map(a=>a.points),s.rescued,s.found]})
  console.log(driver.name(),pair,level,JSON.stringify(summary))
@@ -91,7 +91,7 @@ async function run(driver){
  await key('d');await key('d');await key('Enter')
  assert(await p.evaluate(()=>read().profile.skins[read().id]===2))
  await p.reload();await p.waitForFunction(()=>window.read?.().loaded)
- await key('c');assert(await p.evaluate(()=>read().stage.wave===4&&read().stage.district===3))
+ await key('c');assert(await p.evaluate(()=>read().stage.wave===8&&read().stage.district===3))
  assert.equal(await p.evaluate(()=>read().stage.hero.path),2)
  }
  assert.deepEqual(errors,[])

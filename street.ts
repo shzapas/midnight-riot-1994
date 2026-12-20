@@ -1,3 +1,4 @@
+import {villain,fighters} from './city'
 import {styles,equip} from './skills'
 import {events,Ring,bosses,bossNames} from './underground'
 import {equipped,floorItems} from './weapons'
@@ -191,9 +192,8 @@ function draw(){
  const boss=bosses.indexOf(a.id)
  if(boss<0)paint(c,a,frames[i])
  else {
- const f=a.lock?Math.floor(a.age*8/(a.age+a.lock)):Math.floor(t/5)%8
- c.save();c.translate(a.x,a.y-a.z);c.scale(1.48*a.face,1.48)
- c.drawImage(art[boss+9],f*192,a.move*160,192,160,-88,-154,192,160);c.restore()
+ c.save();c.translate(a.x,a.y);c.scale(1.38,1.38);c.translate(-a.x,-a.y)
+ villain(c,a);c.restore()
  }
  const j=game.players.findIndex(p=>p===a)
  if(j>=0)equipped(c,game.players[j])
@@ -254,4 +254,4 @@ function frame(now:number){
 }
 music(()=>mode==='result'?4:eventId?12:chosen===19||duo&&second===19?13:1,()=>game.hero.combo,()=>game.beat)
 if(new URLSearchParams(location.search).has('qa'))Object.assign(window,{read:()=>({stage:game,mode,time:t,wind,sx,sy,signal,tuned})})
-Promise.all(art.map(img=>img.decode())).then(()=>requestAnimationFrame(frame))
+Promise.all([...art,...fighters].map(img=>img.decode())).then(()=>requestAnimationFrame(frame))

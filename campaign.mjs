@@ -21,6 +21,9 @@ export async function setup(driver){
 }
 async function run(driver){
  const {p,b,errors}=await setup(driver)
+ // Use an already unlocked save for the five-hero matrix. street-test verifies the unlock independently.
+ const slots=process.env.PAIRS?.includes('4')?5:4
+ if(slots===5)await p.evaluate(()=>localStorage.setItem('riot13.signal','2'))
  const track=n=>p.waitForFunction(i=>read().sound.active===i&&read().sound.state==='running',n,{timeout:16000})
  const key=k=>p.keyboard.press(k)
  const shot=async n=>{if(driver===chromium)await p.screenshot({path:'shots/'+n+'.png'})}
@@ -32,7 +35,7 @@ async function run(driver){
  for(let j=0;j<+pair[0];j++)await key('ArrowRight')
  await key('Enter')
  if(duo){
- for(let j=0;j<(+pair[1]-Number(pair[0])+3)%4;j++)await key('ArrowRight')
+ for(let j=0;j<(+pair[1]-Number(pair[0])+slots-1)%slots;j++)await key('ArrowRight')
  await key('Enter')
  }
  for(let skip=0;skip<Number(process.env.START||0);skip++)await key('ArrowRight')
@@ -44,8 +47,9 @@ async function run(driver){
  assert.equal(actual,pair)
  assert.equal(await p.evaluate(()=>read().stage.district),level)
  if(level===3)assert.equal(await p.evaluate(()=>read().stage.roof),duo)
- if(process.env.REAL)await track(!level&&pair.includes('3')?22:[1,2,5,20,14,16][level])
+ if(process.env.REAL)await track(!level&&pair.includes('3')?22:!level&&pair[0]==='4'?23:[1,2,5,20,14,16][level])
  await shot((duo?'coop':'solo')+level)
+ if(level===3)await shot('market-0')
  await p.evaluate(()=>{
  let held=new Set();window.bounds=true;window.t0=performance.now();window.count=0
  function bot(){
@@ -69,6 +73,11 @@ async function run(driver){
  }
  bot()
  })
+ if(level===3&&driver===chromium)for(let wave=1;wave<=8;wave++){
+ await p.waitForFunction(w=>read().stage.wave===w&&!read().stage.intro,wave,{timeout:35000})
+ const zone=await p.evaluate(()=>read().stage.zone)
+ await shot('market-'+zone)
+ }
  await p.waitForFunction(()=>read().stage.wave===[3,3,4,8,3,3][read().stage.district]&&!read().stage.intro,null,{timeout:85000})
  if(process.env.REAL)await track([3,24,7,8,15,17][level])
  await shot((duo?'duoboss':'boss')+level)
@@ -82,6 +91,12 @@ async function run(driver){
  assert(await p.evaluate(()=>window.bounds));assert.equal(summary[0],level);assert(summary[5]&&summary[6]);assert(summary[4].every(n=>n>0));assert(!duo||summary[2]>0)
  await key('Enter')
  }
+ }
+ if(Number(process.env.LEVELS)===6){
+ assert.equal(await p.evaluate(()=>read().profile.done),63)
+ if(process.env.PAIRS.includes('3'))assert(await p.evaluate(()=>read().profile.lantern))
+ await p.reload();await p.waitForFunction(()=>window.read?.().time>5)
+ await key('c');assert(await p.evaluate(()=>read().stage.wave===3&&read().stage.district===5))
  }
  if(Number(process.env.LEVELS)===4){
  await key('Escape');await key('v')

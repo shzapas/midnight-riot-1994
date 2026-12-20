@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [solo, pairs-a, pairs-b, interface, street, ring]
+        suite: [solo, pairs-a, pairs-b, pairs-c, pairs-d, solo-b, interface, street, ring]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -27,11 +27,17 @@ jobs:
       - if: matrix.suite == 'interface'
         run: npm test
       - if: matrix.suite == 'solo'
-        run: LEVELS=4 PAIRS=0,1,2,3 node campaign.mjs
+        run: LEVELS=6 PAIRS=0,1,2 node campaign.mjs
       - if: matrix.suite == 'pairs-a'
-        run: LEVELS=4 PAIRS=01,02,03 node campaign.mjs
+        run: LEVELS=6 PAIRS=01,02,03 node campaign.mjs
       - if: matrix.suite == 'pairs-b'
-        run: LEVELS=4 PAIRS=12,13,23 node campaign.mjs
+        run: LEVELS=6 PAIRS=12,13,23 node campaign.mjs
+      - if: matrix.suite == 'solo-b'
+        run: LEVELS=6 PAIRS=3,4 node campaign.mjs
+      - if: matrix.suite == 'pairs-c'
+        run: LEVELS=6 PAIRS=04,14 node campaign.mjs
+      - if: matrix.suite == 'pairs-d'
+        run: LEVELS=6 PAIRS=24,34 node campaign.mjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:

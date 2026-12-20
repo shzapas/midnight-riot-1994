@@ -1,0 +1,26 @@
+name: Attach verified Street Legends files
+on:
+  push:
+    branches: [release-assets/v1.3]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify the release archive and the included files
+        working-directory: releases
+        run: |
+          echo '1374d6172a0da9e5a8fd78a88a6bc6763616387f11b0627034ffe8cfee012532  midnight-riot-1.3.0.zip' | sha256sum -c -
+          sha256sum -c midnight-riot-1.3.0.zip.sha256
+          unzip -q midnight-riot-1.3.0.zip -d verified
+          cmp SHA256SUMS verified/SHA256SUMS
+          cd verified
+          sha256sum -c SHA256SUMS
+      - name: Attach files to the existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v1.3 releases/midnight-riot-1.3.0.zip releases/midnight-riot-1.3.0.zip.sha256 releases/SHA256SUMS

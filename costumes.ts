@@ -1,4 +1,5 @@
 import {Actor} from './combat'
+let actions:HTMLImageElement
 const sheets=new Map<number,HTMLImageElement>()
 // Each outfit sheet is registered to hand-picked boot and hip anchors.
 const left=[
@@ -16,12 +17,23 @@ export function costume(c:CanvasRenderingContext2D,a:Actor,skin:number,mirror=fa
  if(!skin||r<0)return false
  if(!sheets.has(skin)){
  const img=new Image()
- img.src=skin===1?'./city/streetwear.png':'./city/dynasty.png'
+ img.src=skin===1?'./city/streetwear.webp':'./city/dynasty.webp'
  sheets.set(skin,img)
  }
  const img=sheets.get(skin)!
  if(!img.naturalWidth)return false
- const seq=[[0],[0,1],[1,0],[1,2,2,0],[0,3,3,0],[1,4,4,0],[3,4,3],[2,4,2],[0,3,1],[1,3,4],[0],[1,2,1],[5,5,0],[5],[5,2,0],[1,3,2,4,3,0],[0]][a.move]||[0]
+ if(!actions){actions=new Image();actions.src='./city/outfit-actions.webp'}
+ const extra=a.move===13&&a.age>6?0:a.move===14&&a.lock>4?1:a.move===16?2:-1
+ if(extra>=0&&actions.naturalWidth){
+ const n=extra+3*(skin-1),y=[35,202,421,728,900,1111][n],h=[190,416,701,884,1106,1374][n]-y
+ const w=actions.width/5,k=(extra===0?.73:.64)*[1.05,1,.95,1,1.04][r]
+ c.save();c.translate(a.x,a.y)
+ if(mirror){c.globalAlpha=.18;c.scale(1,-.38)}
+ c.scale(a.face*k,k)
+ c.drawImage(actions,r*w,y,w,h,-w/2,-h-a.z/k,w,h);c.restore()
+ return true
+ }
+ const seq=[[0],[0,1],[1,0],[1,2,2,0],[0,3,3,0],[1,4,4,0],[3,4,3],[2,4,2],[1,3,3],[3,1,4,0],[0],[1,2,1],[5,5,0],[5],[5,2,1,0],[1,3,2,4,3,0],[0]][a.move]||[0]
  const j=seq[a.lock?Math.floor(seq.length*a.age/(a.age+a.lock)):Math.floor(a.age/7)%seq.length]
  const x=left[r][j],w=left[r][j+1]-x
  const y=j===2?[0,222,445,671,925][r]:tops[r],bottom=j===2?[185,417,651,890,1104][r]:feet[r]

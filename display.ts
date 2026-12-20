@@ -26,5 +26,8 @@ export function display(mode:number){
 }
 addEventListener('resize',fit)
 visualViewport?.addEventListener('resize',fit)
-document.addEventListener('fullscreenchange',fit)
+document.addEventListener('fullscreenchange',()=>{
+ if(!document.fullscreenElement&&view.mode===2){view.mode=0;localStorage.setItem('riot.display',view.name)}
+ fit()
+})
 fit()

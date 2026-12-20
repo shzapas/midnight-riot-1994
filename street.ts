@@ -1,5 +1,5 @@
 import {costume} from './costumes'
-import {villain,fighters} from './city'
+import {villain,fighters,loadFighter} from './city'
 import {styles,equip} from './skills'
 import {events,Ring,bosses,bossNames} from './underground'
 import {equipped,floorItems} from './weapons'
@@ -7,7 +7,7 @@ import {Actor,Stage} from './combat'
 import {music,unlock} from './audio'
 import {Pads,actions} from './input'
 import {profile} from './save'
-import {art,pose,paint,index} from './streetArt'
+import {art,loadArt,pose,paint,index} from './streetArt'
 import {avenue,weather} from './streetLight'
 
 const canvas=document.querySelector('canvas')!,c=canvas.getContext('2d')!
@@ -198,7 +198,7 @@ function draw(){
  villain(c,a);c.restore()
  }
  const j=game.players.findIndex(p=>p===a)
- if(j>=0)equipped(c,game.players[j])
+ if(j>=0&&!(game.players[j].swing>3&&!profile.skins[[0,1,2,9,19].indexOf(a.id)]))equipped(c,game.players[j])
  if(j>=0&&duo&&mode==='fight')label(a.hp<=0?'Y +':'P'+(j+1),a.x,Math.max(108,a.y-188-a.z),14,j?cyan:red)
  })
  if(mode==='choose')c.translate(0,54)
@@ -230,7 +230,7 @@ function draw(){
  label(mode==='fight'?'Ⅱ':'×',922,61,30)
  if(mode==='choose'){
  rect(0,0,960,90,'#080e20');label('MIDNIGHT RIOT   /   STREET LEGENDS',480,43,29,gold)
- label('1.3.0-dev    •    M   ◀   '+events[eventId]+'   ▶',480,70,15,cyan);label('×',922,61,30)
+ label('1.3.0    •    M   ◀   '+events[eventId]+'   ▶',480,70,15,cyan);label('×',922,61,30)
  game.players.forEach((p,i)=>label((i?'E':'Q')+'  /  '+styles[p.path]+(p.path?' '+p.mastery:''),i?677:268,403,15,i?cyan:red))
  rect(0,444,960,96,'#070920ed')
  label('A / D   '+nameOf(game.hero),122,485,20,red)
@@ -256,4 +256,4 @@ function frame(now:number){
 }
 music(()=>mode==='result'?4:eventId?12:chosen===19||duo&&second===19?13:1,()=>game.hero.combo,()=>game.beat)
 if(new URLSearchParams(location.search).has('qa'))Object.assign(window,{read:()=>({stage:game,mode,time:t,wind,sx,sy,signal,tuned})})
-Promise.all([...art,...fighters].map(img=>img.decode())).then(()=>requestAnimationFrame(frame))
+Promise.all([...art.map((_,i)=>loadArt(i)),...fighters.map((_,i)=>loadFighter(i))].map(img=>img.decode())).then(()=>requestAnimationFrame(frame))

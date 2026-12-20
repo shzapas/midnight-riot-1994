@@ -50,3 +50,19 @@ for(const response of ['stand','block','leave','dodge']){
  assert.deepEqual(s.players.map(p=>p.energy),[20,10])
  assert(s.players.every(p=>p.shield===48))
 }
+{
+ const {Actor}=require(process.argv[2]+'/combat.js')
+ const {transport,skids}=require(process.argv[2]+'/dock.js')
+ for(let wave=0;wave<4;wave++){
+ const riders=skids(0,wave).map(({x,y},i)=>new Actor(i?19:9,x,y))
+ const enemy=new Actor(16,riders[0].x+80,418)
+ const jumping=new Actor(2,riders[0].x,418);jumping.air=12
+ for(let t=1;t<=1850;t++){
+ transport(t,wave,[...riders,enemy,jumping])
+ skids(t,wave).forEach(({x},i)=>assert(Math.abs(riders[i].x-x)<.001))
+ assert(Math.abs(enemy.x-riders[0].x-80)<.001)
+ assert.equal(jumping.x,skids(0,wave)[0].x)
+ }
+ }
+ console.log('Both riders, enemy and jumping actor passed dock transport tests')
+}

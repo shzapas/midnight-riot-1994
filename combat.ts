@@ -1,3 +1,4 @@
+import {transport} from './dock'
 import {tone} from './audio'
 export const campaign=['Неоновые улицы','Метрополитен','Ночной клуб','Китайский квартал','Порт','Лаборатория','Магистраль','Радиобашня']
 export const waves=[[3,4],[5,6],[4,7,3],[8]]
@@ -12,7 +13,7 @@ export class Actor{
  bound(){this.x=Math.max(52-this.margin,Math.min(908+this.margin,this.x));this.y=Math.max(389,Math.min(515,this.y))}
 }
 export class Player extends Actor{
- charges=0;swing=0
+ linked=false;charges=0;swing=0
  path=0;mastery=0
  get impulse(){return this.level>=2&&this.path===3}
  get cost(){return this.impulse&&this.level>=4?40:50}
@@ -80,6 +81,7 @@ export class Stage{
  if(m===8){targets=targets.filter(e=>Math.abs(e.x-h.x)<85);if(!targets.length)return;h.grabs++}
  if(h.air&&m!==15)m=7
  else if(m===4&&h.combo%3===2)m=6
+ h.linked=team
  h.act(m,m===15?32:m===4?([14,10,12][h.id]||9):m===7?13:22)
  tone(130)
  if(m===15)targets=this.enemies.filter(e=>e.hp>0)
@@ -149,6 +151,7 @@ export class Stage{
  if(this.stop){this.stop--;return}
  if(this.intro){this.intro--;return}
  this.shock--;this.ticks++;this.flashTime--
+ if(this.district===4)transport(this.ticks,this.wave,[...this.players,...this.enemies])
  const inputs:Motion[]=[[dx,dy,block],other]
  this.camera+=(this.players.reduce((sum,p)=>sum+p.x,0)/this.players.length-this.camera)*.085
  this.shake*=.78;this.particles=this.particles.filter(p=>{p[0]+=p[2];p[1]+=p[3]++;return --p[4]})

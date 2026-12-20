@@ -1,8 +1,11 @@
+import {loadingBay} from './dock'
+import {prepareMarket,storeInterior} from './market'
+import {prepareMoves} from './finish'
 import {costume} from './costumes'
 import {view,display} from './display'
-import {art,pose,paint} from './streetArt'
+import {art,loadArt,pose,paint} from './streetArt'
 import {avenue,weather} from './streetLight'
-import {city,villain,fighters,downtown} from './city'
+import {city,villain,loadFighter,downtown} from './city'
 import {scenes,lines} from './story'
 import {equip,styles,milestones} from './skills'
 import {equipped,floorItems} from './weapons'
@@ -41,7 +44,7 @@ const buttons=()=>Array.from(labels,(l,i):[number,number,string,string]=>{
 })
 const districts=()=>profile.done&16?6:profile.done&8?5:profile.done&4?4:3
 let district=0,roof=false,metro=false,swap=-1
-function release(){drag=owner=-1;keys.clear();points.clear();sx=sy=ttl=0}
+function release(){pending="";drag=owner=-1;keys.clear();points.clear();sx=sy=ttl=0}
 function checkpoint(){return profile.checkpoint}
 function applyPaths(){
  for(const fighter of stage.players){
@@ -51,6 +54,9 @@ function applyPaths(){
 }
 function launch(){
  secret=false
+ prepareMoves();loadFighter(1);loadArt(7)
+ if(district===3)prepareMarket()
+ if(district>=1)loadFighter(0)
  if(district===2||district===3)asset('club-props')
  transition=0;code=''
 
@@ -66,6 +72,7 @@ const unlocked=(skin:number)=>!skin||profile.tailor||(skin===1?!!(profile.done||
 function outfit(i:number){if(i<0)return 0;return mode==='wardrobe'?preview:profile.skins[i]||0}
 const faces=new Map<number,HTMLCanvasElement>()
 function face(i:number){
+ if(!loadArt(7).naturalWidth)return art[7]
  if(!faces.has(i)){
  const icon=document.createElement('canvas'),n=[0,3,4,1,5][i]
  icon.width=icon.height=84
@@ -106,7 +113,7 @@ function select(k:string,slot=0){
  return}
  if(mode==='play'&&terminal()&&k==='e'){mode='terminal';code='';release();return}
  if(mode==='terminal'){terminalKey(k);return}
- if(mode==='play'&&market()&&k==='e'){mode='shop';release();return}
+ if(mode==='play'&&market()&&(k==='e'||k==='arrowup'&&!duo&&stage.players.some(p=>Math.abs(p.x-[0,195,743,190,746,460][stage.zone])<85&&p.y<450))){mode='shop';release();return}
  if(mode==='shop'){
  if(['escape','enter','e'].includes(k)){mode='play';release();return}
  const item=['1','2','3'].indexOf(k),cost=[1,2,4][item]
@@ -193,6 +200,7 @@ function select(k:string,slot=0){
 }
 onkeydown=e=>{unlock();let k=e.key.toLowerCase();if(k==="f11")e.preventDefault();if(!e.repeat)select(k);keys.add(k)}
 onkeyup=e=>{keys.delete(e.key.toLowerCase())}
+addEventListener('resize',release)
 onblur=()=>{release();if(mode==='play')mode='pause'}
 document.onvisibilitychange=()=>{if(document.hidden){release();if(mode==='play')mode='pause'}}
 oncontextmenu=e=>e.preventDefault()
@@ -222,8 +230,9 @@ function pointer(e:PointerEvent){
  if(mode==='menu'&&x<228&&y>=78&&y<131){select('u');return}
  if(mode==='menu'&&x<228&&y<78){select('p');return}
  if(mode==='terminal'){select(y>=260&&y<360?String(Math.floor(x/96)):'escape');return}
+ if(mode==='play'&&market()&&y>270&&y<335&&Math.abs(x-[0,195,743,190,746,460][stage.zone])<66){select('e');return}
  if(mode==='play'&&(market()||terminal())&&y>178&&y<279&&x<340){select('e');return}
- if(mode==='shop'){select(y<190||y>385?'enter':y<260?'1':y<323?'2':'3');return}
+ if(mode==='shop'){select(x<125||x>606||y<190||y>385?'enter':y<260?'1':y<323?'2':'3');return}
  if(e.pointerType==='touch')touch=true
  if(mode==='menu'&&y>397&&y<448&&x<320){select('t');return}
  if(mode==='play'&&stage.found&&y>93&&y<145&&x<318){select('f');return}
@@ -323,6 +332,7 @@ function draw(){
  let g=stage,play=['play','pause','won','lost','shop','terminal'].includes(mode),h=g.hero
  c.setTransform(1,0,0,1,view.side,0)
  c.imageSmoothingEnabled=false;c.save()
+ if(play&&transition&&g.intro&&time-transition<32)c.translate(Math.round(180*(1-(time-transition)/32)**2),0)
  if(play&&g.shake)c.translate(g.shake*(Math.random()-.5),0)
  if(play&&g.district>=3){if(!city(c,g,time,profile.quality))avenue(c,g.camera,time)}
  else if(play&&g.district===2)club(g)
@@ -335,6 +345,7 @@ function draw(){
  }
  if(play){
  c.save();c.translate(480,380);c.scale(view.zoom,view.zoom);c.translate(-480,-380)
+ if(g.district===4)loadingBay(c,g.ticks,g.wave)
  if(district>=3)box(-view.margin,-50,960+view.margin*2,640,'#08062226')
  if(g.danger)warning(g)
  if(g.wave===1&&!g.rescued){let citizen=new Actor(1,690,405);citizen.move=10;sprite(citizen,.73);txt('SOS',690,275,22,gold)}
@@ -348,7 +359,7 @@ function draw(){
  for(let a of [...g.enemies,...g.players].sort((a,b)=>a.y-b.y)){
  c.fillStyle='#08051dba';c.beginPath();c.ellipse(a.x+Math.sin(time/65)*11,a.y,58-a.z*.3,10,0,0,7);c.fill()
  c.save();if([8,12,17,18,20,21].includes(a.id)&&g.intro>60)c.translate((g.intro-60)*5,0);sprite(a,[8,12,17,18,20,21].includes(a.id)?1.38:a.id===5?1.15:1);c.restore()
- const carrier=g.players.find(p=>p===a);if(carrier)equipped(c,carrier,.82)
+ const carrier=g.players.find(p=>p===a);if(carrier&&!(carrier.swing>3&&!outfit(heroes.indexOf(a.id))))equipped(c,carrier,.82)
  if(g.players.some(p=>p===a)&&duo){let p=g.players.find(p=>p===a)!;txt(p.hp<=0?'Y '+p.revive+'/35':p===h?'P1':'P2',a.x,a.y-159-a.z,19,p.shield>0?gold:p===h?pink:blue)}
  if(g.enemies.includes(a)&&a.hp>0){let y=a.y-([8,12,17,18,20,21].includes(a.id)?225:170);box(a.x-53,y-17,106,22,'#100923c9');txt(a.move===15?'⚠  !':names[a.id],a.x,y,15,a.move===15?gold:'white');box(a.x-32,y+4,64,5);box(a.x-32,y+4,64*a.hp/a.max,5,pink)}
  }
@@ -373,7 +384,12 @@ function draw(){
  if(g.final&&g.district>=2)txt('PHASE '+g.phase,480,100,14,gold)
  if(g.flashTime>0)txt(g.flash,480,184,26,blue)
  if(mode==='play'&&terminal())txt('E • ТЕРМИНАЛ',153,235,21,blue)
- if(mode==='play'&&market())txt('E • ЛАВКА   ◆ '+profile.coins,153,235,21,gold)
+ if(mode==='play'&&market()){
+ const door=[0,195,743,190,746,460][g.zone]
+ const near=g.players.some(p=>Math.abs(p.x-door)<85&&p.y<450)
+ txt('E • ЛАВКА   ◆ '+profile.coins,153,235,21,gold)
+ txt((near?'▲ ВОЙТИ':'E  •  ВХОД'),door,309+Math.sin(time/12)*4,19,near?gold:blue)
+ }
  if(!g.enemies.length&&mode==='play')txt(duo?'ОБА ➜':'2  +P2     ➜',793,235,26,gold)
  if(g.intro){
  box(0,100,960,90,'#08051deb')
@@ -383,8 +399,8 @@ function draw(){
  }
  if(transition&&g.intro&&time-transition<32){
  const p=(time-transition)/32
- c.save();c.globalAlpha=1-p*p
- c.drawImage(previous,-view.side-Math.round(220*p*p),0,canvas.width,540)
+ c.save();c.globalAlpha=1-p*p;c.setTransform(1,0,0,1,0,0)
+ c.drawImage(previous,-Math.round(220*p*p),0,canvas.width,540)
  c.restore()
  }
  if(touch&&mode==='play')padView()
@@ -468,12 +484,14 @@ function draw(){
  txt('Код FM без точки    •    ESC  /  ВЫХОД',480,393,18)
  }
  if(mode==='shop'){
- panel(208,93,544,358,pink)
+ storeInterior(c,time,g.zone,view.side)
+ c.save();c.translate(-115,0)
+ panel(239,93,482,358,pink)
  txt('ЛАВКА ЛИ   ◆ '+profile.coins,480,159,31,gold)
  txt('1    Аптечка   +60 HP    ◆ 1',480,231)
  txt('2    Щит и заряд    ◆ 2',480,294)
  txt(profile.tailor?'Костюмы открыты':'3    Костюмы    ◆ 4',480,357)
- txt('ENTER   •   НА УЛИЦУ',480,419,18,blue)
+ txt('ENTER   •   НА УЛИЦУ',480,419,18,blue);c.restore()
  }
  if(mode==='pause')txt('F  •  АВТОМАТЫ',480,515,18,blue)
  if(mode==='menu'){
@@ -488,8 +506,9 @@ function draw(){
  txt('Одна ночь. Один город. Никаких правил.',480,316,21)
  panel(215,340,310,54,pink);txt('▶   СОЛО',370,377,27,gold);panel(550,340,234,54);txt('2   ВДВОЁМ',666,377,24,blue)
  txt(checkpoint()?'C   ПРОДОЛЖИТЬ':'ENTER   /   ИГРАТЬ',480,427,18,blue)
- txt('S   НАСТРОЙКИ',480,471,18);txt('1.3.0-dev',75,515,15);txt('F3   •   STREET LEGENDS',480,515,16,blue);txt('BEST  '+(localStorage.best||0),865,515,16,gold)}
+ txt('S   НАСТРОЙКИ',480,471,18);txt('1.3.0',75,515,15);txt('F3   •   STREET LEGENDS',480,515,16,blue);txt('BEST  '+(localStorage.best||0),865,515,16,gold)}
  if(mode==='pick'){
+ loadArt(7);loadFighter(1);prepareMoves()
  txt((picking2?'P2':duo?'P1':'')+'  ВЫБЕРИ БОЙЦА',480,54,34)
  for(let i=0;i<heroes.length;i++){let w=960/heroes.length,x=w*(i+.5),col=i===(picking2?id2:id)?gold:'#756f92'
  panel(x-w/2+6,78,w-12,335,col)
@@ -522,7 +541,7 @@ music(()=>mode==='radio'?song:mode==='shop'?21:mode==='arcade'?9+cabinet:mode===
  ()=>mode!=='play'?0:!stage.enemies.length?-1:Math.max(...stage.players.map(p=>p.combo),stage.phase===3?8:0),()=>stage.beat)
 let last=0
 function loop(now:number){if(now-last>100)last=now-17;while(now-last>=1000/60){tick();last+=1000/60}draw();requestAnimationFrame(loop)}
-Promise.all([...images.filter(Boolean),...art,...fighters].map(a=>a.decode())).then(()=>requestAnimationFrame(loop))
+loadArt(6).decode().then(()=>requestAnimationFrame(loop))
 if(location.search==='?qa')Object.assign(window,{read:()=>({arc,cabinet,profile,mode,time,stage,id,duo,id2,picking2,sx,sy,sound:soundState(),xp,config,loaded:images.every(a=>a.naturalWidth)})})
 function padView(){
  c.save();c.globalAlpha=config.opacity

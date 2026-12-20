@@ -1,3 +1,4 @@
+import {accent} from './finish'
 import {Actor} from './combat'
 
 // Source-space root X and boot baseline. Keep the pelvis stable through extension.
@@ -25,9 +26,13 @@ const cuts=[
  [[256,512,768,1024,1280],[256,512,748,1040,1280],[256,505,749,1030,1280],[248,490,775,1006,1240]],
  [[256,512,768,1040,1280],[256,505,745,1040,1270],[246,505,750,1042,1270],[248,475,772,990,1262]]
 ]
-export const art=['axel','misty','raze','jay','nika','ghost','street','faces','ring'].map(name=>{
- const img=new Image();img.src=(Number(name)?'./':'./street/')+name+'.png';return img
-})
+const files=['axel','misty','raze','jay','nika','ghost','street','faces','ring']
+export const art=files.map(()=>new Image())
+export function loadArt(i:number){
+ const img=art[i]
+ if(!img.src)img.src='./street/'+files[i]+'.webp'
+ return img
+}
 export const index=(a:Actor)=>a.id===0?0:a.id===9?1:a.id===1?3:a.id===2?4:a.id===19?5:2
 const walking=[[1,2,3,4,5,0],[0,1,2,3,4,5],[1,2,3,4,5,0],[1,2,3,4,5,0],[0,1,2,3,4,5],[0,1,2,3,4,5]]
 const poses=[
@@ -56,6 +61,7 @@ export function pose(a:Actor,wind:number){
  }
 }
 export function paint(c:CanvasRenderingContext2D,a:Actor,frame:number,reflection=false){
+ if(accent(c,a,reflection))return
  const n=index(a),row=Math.floor(frame/6),col=frame%6
  const boundaries=[0,...cuts[n][row],1536],left=boundaries[col],width=boundaries[col+1]-left
  const s=[.73,.69,.79,.72,.68,.75][n]
@@ -63,6 +69,6 @@ export function paint(c:CanvasRenderingContext2D,a:Actor,frame:number,reflection
  c.translate(Math.round(a.x),Math.round(a.y))
  if(reflection){c.globalAlpha=.19;c.scale(1,-.38)}
  c.scale(a.face*s,s)
- c.drawImage(art[n],left,row*256,width,256,left-roots[n][frame],row*256-feet[n][frame]-a.z/s,width,256)
+ c.drawImage(loadArt(n),left,row*256,width,256,left-roots[n][frame],row*256-feet[n][frame]-a.z/s,width,256)
  c.restore()
 }

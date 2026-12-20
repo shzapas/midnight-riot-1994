@@ -25,7 +25,7 @@ jobs:
       - if: matrix.suite == 'ring'
         run: IMPORT_ONLY=1 node club-test.mjs
       - if: matrix.suite == 'interface'
-        run: npm test
+        run: npm test && IMPORT_ONLY=1 node display-test.mjs
       - if: matrix.suite == 'solo'
         run: LEVELS=6 PAIRS=0,1,2 node campaign.mjs
       - if: matrix.suite == 'pairs-a'

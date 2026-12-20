@@ -2,7 +2,7 @@ export const ids=[0,1,2,9,19]
 export const padDefaults=()=>({positions:[] as (number[]|null)[],dpad:false,size:1,opacity:.7,bind:[0,1,2,3,4,5],sensitivity:1})
 type Controls=ReturnType<typeof padDefaults>
 export type Checkpoint={id:number,second?:number,district:number,wave:number,score:number,ticks:number,peak:number,found:boolean,rescued:boolean,roof?:boolean}
-const empty=()=>({schema:12,ghost:false,lantern:false,tailor:false,impulse:[0,0,0,0],leaf:[0,0,0,0],paths:[0,0,0,0],xp:{} as Record<number,number>,pads:[padDefaults(),padDefaults()],volume:[4,6],checkpoint:null as Checkpoint|null,done:0,awards:0,missions:0,skins:[0,0,0,0],fx:[0,0,0,0],boards:[[],[],[]] as number[][],records:[0,0,0],runs:[0,0],difficulty:1,quality:1,crt:0,coins:0})
+const empty=()=>({schema:12,ambience:5,ghost:false,lantern:false,tailor:false,impulse:[0,0,0,0],leaf:[0,0,0,0],paths:[0,0,0,0],xp:{} as Record<number,number>,pads:[padDefaults(),padDefaults()],volume:[4,6],checkpoint:null as Checkpoint|null,done:0,awards:0,missions:0,skins:[0,0,0,0],fx:[0,0,0,0],boards:[[],[],[]] as number[][],records:[0,0,0],runs:[0,0],difficulty:1,quality:1,crt:0,coins:0})
 const number=(n:unknown,max=1e9)=>Number.isInteger(n)&&Number(n)>=0&&Number(n)<=max
 const list=(v:any,n:number,max:number)=>Array.isArray(v)&&v.length===n&&v.every(x=>number(x,max))
 function validPad(p:Controls){
@@ -16,6 +16,8 @@ function validPoint(c:Checkpoint){
 }
 export function parse(raw:string){
  const v=JSON.parse(raw)
+ if(v.ambience===undefined)v.ambience=5
+ if(!number(v.ambience,10))throw Error("Фон")
  for(const flag of ['ghost','lantern','tailor']){
  if(v[flag]===undefined)v[flag]=false
  if(typeof v[flag]!=='boolean')throw Error('Файл повреждён')

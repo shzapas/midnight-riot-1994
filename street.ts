@@ -1,3 +1,4 @@
+import {costume} from './costumes'
 import {villain,fighters} from './city'
 import {styles,equip} from './skills'
 import {events,Ring,bosses,bossNames} from './underground'
@@ -23,7 +24,7 @@ function cycle(id:number,direction:number){
  const count=signal===2?5:4
  return roster[(roster.indexOf(id)+direction+count)%count]
 }
-let eventId=0
+let eventId=new URLSearchParams(location.search).has('ring')?1:0
 const tests=[0,0]
 function reset(){
  const ring=new Ring(eventId,chosen,duo?second:undefined)
@@ -77,7 +78,8 @@ const loseFocus=()=>{clear();if(mode==='fight')mode='pause'}
 onblur=loseFocus
 document.onvisibilitychange=()=>{if(document.hidden)loseFocus()}
 oncontextmenu=e=>e.preventDefault()
-const buttons=()=>Array.from('ABCXYZ',(name,i)=>({x:788+(i%3-1)*94,y:i<3?471:382,name,k:actions[profile.pads[0].bind[i]]}))
+const cfg=profile.pads[0],stick=cfg.positions[6]||[115,429]
+const buttons=()=>Array.from('ABCXYZ',(name,i)=>({x:cfg.positions[i]?.[0]??788+(i%3-1)*94*cfg.size,y:cfg.positions[i]?.[1]??429+(i<3?42:-47)*cfg.size,name,k:actions[profile.pads[0].bind[i]]}))
 canvas.onpointerdown=canvas.onpointermove=e=>{
  const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*960/b.width,y=(e.clientY-b.top)*540/b.height
  if(e.type==='pointerdown'){
@@ -87,11 +89,11 @@ canvas.onpointerdown=canvas.onpointermove=e=>{
  if(mode==='choose'&&y<96){command('m');return}
  if(mode==='pause'&&y>300){command('m');return}
  if(mode!=='fight'){command(mode==='choose'&&y>430?(x<245?'d':x<480?'arrowright':x<700?'2':'enter'):'enter');return}
- if(x<288&&!Array.from(fingers.values()).includes('stick'))fingers.set(e.pointerId,'stick')
- else for(const b of buttons())if(Math.hypot(b.x-x,b.y-y)<44){fingers.set(e.pointerId,b.k);break}
+ if(Math.hypot(x-stick[0],y-stick[1])<110*cfg.size&&!Array.from(fingers.values()).includes('stick'))fingers.set(e.pointerId,'stick')
+ else for(const b of buttons())if(Math.hypot(b.x-x,b.y-y)<44*cfg.size){fingers.set(e.pointerId,b.k);break}
  }
  if(fingers.get(e.pointerId)==='stick'){
- sx=Math.min(1,Math.max(-1,(x-115)/58));sy=Math.min(1,Math.max(-1,(y-429)/58))
+ sx=Math.min(1,Math.max(-1,(x-stick[0])*cfg.sensitivity/(58*cfg.size)));sy=Math.min(1,Math.max(-1,(y-stick[1])*cfg.sensitivity/(58*cfg.size)))
  }
 }
 canvas.onpointercancel=canvas.onpointerup=canvas.onlostpointercapture=e=>{
@@ -185,12 +187,12 @@ function draw(){
  return pose(a,!w?0:a.air?8:order[i]===5?w>4?18:19:w>2?13:14)
  })
  actors.forEach((a,i)=>{
- if(!eventId)paint(c,a,frames[i],true)
+ if(!eventId&&!costume(c,a,profile.skins[[0,1,2,9,19].indexOf(a.id)],true))paint(c,a,frames[i],true)
  c.fillStyle='#070323bc';c.beginPath();c.ellipse(a.x,a.y-2,64-a.z*.31,9,0,0,Math.PI*2);c.fill()
  })
  actors.forEach((a,i)=>{
  const boss=bosses.indexOf(a.id)
- if(boss<0)paint(c,a,frames[i])
+ if(boss<0){if(!costume(c,a,profile.skins[[0,1,2,9,19].indexOf(a.id)]))paint(c,a,frames[i])}
  else {
  c.save();c.translate(a.x,a.y);c.scale(1.38,1.38);c.translate(-a.x,-a.y)
  villain(c,a);c.restore()
@@ -243,8 +245,8 @@ function draw(){
  rect(0,164,960,135,'#070920df');label(mode==='pause'?'ПАУЗА':game.state==='won'?eventId?'ЧЕМПИОН':'УЛИЦА СВОБОДНА':'ПОРАЖЕНИЕ',480,223,40,gold)
  label(mode==='pause'?'ENTER   /   ПРОДОЛЖИТЬ':'ENTER   /   К ВЫБОРУ',480,270,18,cyan)
  }else if(touch){
- c.save();c.globalAlpha=profile.pads[0].opacity;round(115,429,78,ink);round(115+sx*47,429+sy*47,31,cyan)
- for(const b of buttons()){round(b.x,b.y,42,ink);round(b.x,b.y,39,down(0,b.k)?red:'#244766');label(b.name,b.x,b.y+9,24)}c.restore()
+ c.save();c.globalAlpha=profile.pads[0].opacity;round(stick[0],stick[1],78*cfg.size,ink);round(stick[0]+sx*47,stick[1]+sy*47,31*cfg.size,cyan)
+ for(const b of buttons()){round(b.x,b.y,42*cfg.size,ink);round(b.x,b.y,39*cfg.size,down(0,b.k)?red:'#244766');label(b.name,b.x,b.y+9,24)}c.restore()
  }
 }
 function frame(now:number){

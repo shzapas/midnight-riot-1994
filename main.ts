@@ -1,7 +1,8 @@
+import {costume} from './costumes'
 import {view,display} from './display'
 import {art,pose,paint} from './streetArt'
 import {avenue,weather} from './streetLight'
-import {city,villain,fighters} from './city'
+import {city,villain,fighters,downtown} from './city'
 import {scenes,lines} from './story'
 import {equip,styles,milestones} from './skills'
 import {equipped,floorItems} from './weapons'
@@ -12,7 +13,10 @@ import {Pads,actions} from './input'
 import {Actor,Stage,campaign} from './combat'
 import {unlock,music,volume,tone,soundState} from './audio'
 const canvas=document.querySelector('canvas')!,c=canvas.getContext('2d')!,pink='#ff2868',blue='#51fff9',gold='#ffd263',black='#0c0921',names=['АКСЕЛЬ','ДЖЕЙ','НИКА','ШИП','ТЕНЬ','ТАНК','ЩИТ','ПРИЗРАК','РЕЗОНАНС','МИСТИ','ДОЗОР','ДУГА','КОНДУКТОР','ОХРАНА','ФЛИП','РИТМ','СКАЛА','DJ OVERDRIVE','JADE PHANTOM','GHOST','IRON DOCK','ECHO PRIME']
-const images=Array.from({length:26},(_,i)=>{let a=new Image();a.src=(i<13?i:i<19?(i<16?'sky':'st')+(i-13)%3:i<23?'p'+(i-19):['platform','train','car'][i-23])+'.png';return a})
+const images:HTMLImageElement[]=[]
+for(const [id,file] of [[24,'train'],[25,'car']] as const){
+ const img=new Image();img.src=file+'.png';images[id]=img
+}
 let mode='menu',stage=new Stage(0),id=0,time=0,crt=profile.crt>0,back='menu',touch=navigator.maxTouchPoints>0
 let pending='',ttl=0;let keys=new Set<string>(),pad=new Set<string>(),points=new Map<number,string>(),sx=0,sy=0
 let held=(k:string)=>keys.has(k)||pad.has(k)||Array.from(points.values()).includes(k)
@@ -47,12 +51,8 @@ function applyPaths(){
 }
 function launch(){
  secret=false
- if(district===2)asset('club-props')
- if(district===2){
- for(let i=0;i<5;i++)asset((district===2?'club':'jade')+i)
- 
- for(let i=13;i<=18;i++)asset(String(i))
- }
+ if(district===2||district===3)asset('club-props')
+ transition=0;code=''
 
  metro=district===1;stage=new Stage(heroes[id],metro,lvl(heroes[id]),duo?heroes[id2]:undefined,lvl(heroes[id2]),profile.difficulty,district,roof);applyPaths();mode='play';release()
 }
@@ -75,7 +75,19 @@ function face(i:number){
  return faces.get(i)!
 }
 const tracks=['Cold Start','Wet Concrete','Negative Rail','Static Hammer','Light Returns','After Hours','Paper Moons','Feedback Loop','Jade Phantom','Redline','Ion Curtain','Last Credit','Below the Tracks','Dead Frequency','Tidal Lock','Iron Lungs','Cold Glass','Recursive Pulse','Midnight Highway','Neon Memories','Red Lantern Dreams','Tokyo Rain','Misty’s Theme','Ghost Protocol','Electric Revenge','Last Night in 1994']
-let song=18
+const previous=document.createElement('canvas')
+let transition=0,code='',song=18
+const terminal=()=>district===5&&stage.wave===2&&!stage.enemies.length&&code!=='940'
+function terminalKey(k:string){
+ if(['escape','enter'].includes(k)){mode='play';release();return}
+ if(!/^[0-9]$/.test(k))return
+ code+=k;tone(300+Number(k)*45)
+ if(code.length<3)return
+ if(code==='940'){
+ for(const fighter of stage.players){fighter.hp=fighter.max;fighter.energy=100}
+ profile.coins+=3;persist();mode='play';release()
+ }else{code='';tone(77)}
+}
 const market=()=>district===3&&!stage.enemies.length&&[1,2,3,4,5].includes(stage.zone)
 function select(k:string,slot=0){
  if(k==='f11'){display(view.mode===2?0:2);return}
@@ -85,11 +97,15 @@ function select(k:string,slot=0){
  if(k==='r'){config.positions=[];persist()}
  if(k==='escape'||k==='enter'){mode='controls';release();persist()}
  return}
+ if(mode==='settings'&&k==='n'){profile.ambience=(profile.ambience+1)%11;persist();return}
+ if(mode==='menu'&&k==='u'){location.search='?street&ring';return}
  if(mode==='menu'&&k==='p'){mode='radio';return}
  if(mode==='radio'){
  if(['escape','enter'].includes(k))mode='menu'
  if(['arrowleft','a','arrowright','d'].includes(k))song=(song+(['arrowleft','a'].includes(k)?tracks.length-1:1))%tracks.length
  return}
+ if(mode==='play'&&terminal()&&k==='e'){mode='terminal';code='';release();return}
+ if(mode==='terminal'){terminalKey(k);return}
  if(mode==='play'&&market()&&k==='e'){mode='shop';release();return}
  if(mode==='shop'){
  if(['escape','enter','e'].includes(k)){mode='play';release();return}
@@ -203,8 +219,10 @@ function pointer(e:PointerEvent){
  if(mode==='controls'&&y>441&&x<480){select('r');return}
  if(x<0||x>=960)return
  if(mode==='radio'){select(y>365?'enter':x<480?'arrowleft':'arrowright');return}
+ if(mode==='menu'&&x<228&&y>=78&&y<131){select('u');return}
  if(mode==='menu'&&x<228&&y<78){select('p');return}
- if(mode==='play'&&market()&&y>178&&y<279&&x<340){select('e');return}
+ if(mode==='terminal'){select(y>=260&&y<360?String(Math.floor(x/96)):'escape');return}
+ if(mode==='play'&&(market()||terminal())&&y>178&&y<279&&x<340){select('e');return}
  if(mode==='shop'){select(y<190||y>385?'enter':y<260?'1':y<323?'2':'3');return}
  if(e.pointerType==='touch')touch=true
  if(mode==='menu'&&y>397&&y<448&&x<320){select('t');return}
@@ -237,7 +255,7 @@ function pointer(e:PointerEvent){
  persist();return}
  if(mode==='settings'){
  if(y<79){select(x<480?'h':'q');return}
- if(y>485){select(x<480?'e':'i');return}
+ if(y>485){select(x<385?'e':x>575?'i':'n');return}
  if(y<295){let i=+(y>224);volume[i]=(volume[i]+(x<480?10:1))%11}
  else if(y<365){if(x<480){profile.crt=(profile.crt+1)%3;crt=profile.crt>0;boot=crt?90:0}else mode='controls'}
  else if(y<425)select('f11')
@@ -273,7 +291,10 @@ function tick(){
  let down=(k:string)=>pressed(i,k)||!i&&ttl>0&&pending===k
  return down('shift')||down('b')&&down('l')?[11]:[' ','g','l','k','j'].flatMap((k,j)=>down(k)?[[15,8,3,5,4][j]]:[])
  }))
- if(old!==stage.wave){if(district===3)profile.coins++;let {wave,score,ticks,peak,rescued,found}=stage;profile.checkpoint={id:stage.hero.id,second:stage.players[1]?.id,district,roof,wave,score,ticks,peak,rescued,found};persist()}
+ if(old!==stage.wave){
+ previous.width=canvas.width;previous.height=540;previous.getContext('2d')!.drawImage(canvas,0,0)
+ transition=time
+ if(district===3)profile.coins++;let {wave,score,ticks,peak,rescued,found}=stage;profile.checkpoint={id:stage.hero.id,second:stage.players[1]?.id,district,roof,wave,score,ticks,peak,rescued,found};persist()}
  if(stage.found&&!secret){secret=true;if(district===3&&stage.misty)profile.lantern=true;profile.awards|=8;persist()}
  if(stage.state!=='fight'){
  mode=stage.state;localStorage.best=Math.max(stage.score,+(localStorage.best||0));release()
@@ -292,26 +313,21 @@ function asset(name:string){if(!extra.has(name)){const img=new Image();img.src=n
 function sprite(a:Actor,scale=1){
  c.save();c.translate(a.x,a.y);c.scale(scale,scale);c.translate(-a.x,-a.y)
  if(villain(c,a)){c.restore();return}
- if((heroes.includes(a.id)&&(!outfit(heroes.indexOf(a.id))||a.id===19))||a.id===3||a.id>18){
- const frame=pose(a,0)
- if(mode==='play'&&profile.quality)paint(c,a,frame,true)
- paint(c,a,frame);c.restore();return
- }
+ const skin=outfit(heroes.indexOf(a.id)),frame=pose(a,0)
+ if(mode==='play'&&profile.quality&&!costume(c,a,skin,true))paint(c,a,frame,true)
+ if(!costume(c,a,skin))paint(c,a,frame)
  c.restore()
- c.save();c.translate(Math.round(a.x),Math.round(a.y-a.z));c.scale(scale*a.face,scale)
- let frame=a.lock?Math.min(7,Math.floor(a.age*8/(a.age+a.lock))):Math.floor(time/5)%8
- const index=heroes.indexOf(a.id),skin=outfit(index)
- c.drawImage(skin?asset('s'+a.id+'-'+skin):a.id>12?asset(String(a.id)):images[a.id],frame*192,a.move*160,192,160,-88,-154,192,160);c.restore()}
+}
 function circle(x:number,y:number,r:number,col:string){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
 function draw(){
- let g=stage,play=['play','pause','won','lost'].includes(mode),n=play?Math.min(2,g.wave):0,h=g.hero
+ let g=stage,play=['play','pause','won','lost','shop','terminal'].includes(mode),h=g.hero
  c.setTransform(1,0,0,1,view.side,0)
  c.imageSmoothingEnabled=false;c.save()
- if(play)c.translate(g.shake*(Math.random()-.5),0)
+ if(play&&g.shake)c.translate(g.shake*(Math.random()-.5),0)
  if(play&&g.district>=3){if(!city(c,g,time,profile.quality))avenue(c,g.camera,time)}
  else if(play&&g.district===2)club(g)
  else if(!play||!g.district&&!g.wave){avenue(c,play?g.camera:480+Math.sin(time/140)*320,time);if(profile.quality)weather(c,time)}
- else scenery(g.metro,n,g.camera)
+ else if(!downtown(c,g,time,images[24],profile.quality))avenue(c,g.camera,time)
  if(view.side){
  // Overscan the painted scenery uniformly, keeping the pavement at the actors' feet.
  const z=canvas.width/960
@@ -319,10 +335,13 @@ function draw(){
  }
  if(play){
  c.save();c.translate(480,380);c.scale(view.zoom,view.zoom);c.translate(-480,-380)
+ if(district>=3)box(-view.margin,-50,960+view.margin*2,640,'#08062226')
+ if(g.danger)warning(g)
  if(g.wave===1&&!g.rescued){let citizen=new Actor(1,690,405);citizen.move=10;sprite(citizen,.73);txt('SOS',690,275,22,gold)}
  if(g.wave===2&&!g.found)txt('◆',286,486+Math.sin(time/9)*4,32,blue)
  if(g.shock>0){for(let i=0;i<42;i++)box(320+i*10,450+Math.sin(i*2+time)*14,12,5,blue)}
- if(g.box===1&&g.district===2)c.drawImage(asset('club-props'),64*g.wave,0,64,48,466,374,128,96)
+ if(g.box===1&&g.district===3&&[1,2,3].includes(g.zone))c.drawImage(asset('club-props'),0,0,64,48,466,374,128,96)
+ else if(g.box===1&&g.district===2)c.drawImage(asset('club-props'),64*g.wave,0,64,48,466,374,128,96)
  else if(g.box===1){panel(499,402,62,60,gold);for(let y=409;y<461;y+=9){box(506,y,53,7,'#65343b');box(506,y,53,1,'#da8854')}txt(g.metro?'⚡':'╳',530,445,36,gold)}
  if(g.box===2){box(509,429,42,32,'white');txt('+',530,457,29,pink)}
  floorItems(c,g,time)
@@ -331,7 +350,7 @@ function draw(){
  c.save();if([8,12,17,18,20,21].includes(a.id)&&g.intro>60)c.translate((g.intro-60)*5,0);sprite(a,[8,12,17,18,20,21].includes(a.id)?1.38:a.id===5?1.15:1);c.restore()
  const carrier=g.players.find(p=>p===a);if(carrier)equipped(c,carrier,.82)
  if(g.players.some(p=>p===a)&&duo){let p=g.players.find(p=>p===a)!;txt(p.hp<=0?'Y '+p.revive+'/35':p===h?'P1':'P2',a.x,a.y-159-a.z,19,p.shield>0?gold:p===h?pink:blue)}
- if(g.enemies.includes(a)&&a.hp>0){let y=a.y-([8,12,17,18,20,21].includes(a.id)?225:170);txt(a.move===15?'⚠  !':names[a.id],a.x,y,15,a.move===15?gold:'white');box(a.x-32,y+4,64,5);box(a.x-32,y+4,64*a.hp/a.max,5,pink)}
+ if(g.enemies.includes(a)&&a.hp>0){let y=a.y-([8,12,17,18,20,21].includes(a.id)?225:170);box(a.x-53,y-17,106,22,'#100923c9');txt(a.move===15?'⚠  !':names[a.id],a.x,y,15,a.move===15?gold:'white');box(a.x-32,y+4,64,5);box(a.x-32,y+4,64*a.hp/a.max,5,pink)}
  }
  for(let [x,y] of g.particles){box(x,y,12,3,pink);box(x+4,y-4,3,11,gold);box(x+3,y,6,3,"white")}
  c.restore()
@@ -353,6 +372,7 @@ function draw(){
  for(let j=0;j<4;j++){c.beginPath();c.ellipse(h.x,h.y-65-h.z,38+h.age*6,33+h.age*2,j*.8,time/6,time/6+4);c.stroke()}c.restore()}
  if(g.final&&g.district>=2)txt('PHASE '+g.phase,480,100,14,gold)
  if(g.flashTime>0)txt(g.flash,480,184,26,blue)
+ if(mode==='play'&&terminal())txt('E • ТЕРМИНАЛ',153,235,21,blue)
  if(mode==='play'&&market())txt('E • ЛАВКА   ◆ '+profile.coins,153,235,21,gold)
  if(!g.enemies.length&&mode==='play')txt(duo?'ОБА ➜':'2  +P2     ➜',793,235,26,gold)
  if(g.intro){
@@ -360,6 +380,12 @@ function draw(){
  c.drawImage(face(heroes.indexOf(h.id)),68,106,78,78);txt(g.district>=3?scenes[g.district-3][g.zone]:g.district===2?['ПАРКОВКА','VIP-БАР','ТАНЦПОЛ','ЗАКУЛИСЬЕ','DJ OVERDRIVE','JADE PHANTOM'][g.wave]:(g.metro?['ВХОД • ЛИНИЯ 9','ПЛАТФОРМА','ДЕПО','КОНДУКТОР','ОХРАНА','ФЛИП','РИТМ','СКАЛА','DJ OVERDRIVE','JADE PHANTOM']:['ПРОСПЕКТ','ВОКЗАЛ','ГАРАЖИ','РЕЗОНАНС'])[g.wave],480,138,29,gold)
  if(!g.wave&&duo)c.drawImage(face(heroes.indexOf(g.players[1].id)),814,106,78,78)
  txt((!g.wave?introLine(heroes.indexOf(h.id),duo?heroes.indexOf(g.players[1].id):-1,g.district):g.district>=3?(g.misty&&g.district===3&&g.zone===5&&g.found?'GHOST в эфире. Мисти, ключ сестры откроет капсулу.':lines[g.district-3][g.zone]):g.district===2?['Охрана перекрыла вход.','Спаси гостя у стойки.','В колонках спрятана запись.','Провода ведут за сцену.','Уходи из красной зоны!'][g.wave]:(g.metro?['Поезд идёт без машиниста.','Выведи пассажира к свету!','Забери ключ от передатчика.','Билеты в один конец.']:['Сигнал заглушил все частоты.','Найди выжившего у бара!','Ищи осколок сигнала.','Город слушает меня!'])[g.wave]).slice(0,Math.max(1,(g.final?140:50)-g.intro)*2),480,173,duo&&!g.wave?17:20)
+ }
+ if(transition&&g.intro&&time-transition<32){
+ const p=(time-transition)/32
+ c.save();c.globalAlpha=1-p*p
+ c.drawImage(previous,-view.side-Math.round(220*p*p),0,canvas.width,540)
+ c.restore()
  }
  if(touch&&mode==='play')padView()
  }
@@ -370,7 +396,7 @@ function draw(){
  if(mode==='wardrobe'){
  panel(68,35,824,470);txt('◀     '+names[heroes[id]]+'    /    LV '+lvl(heroes[id])+'     ▶',480,91,31,gold)
  c.drawImage(face(id),120,145,145,145)
- const man=new Actor(heroes[id],370,361)
+ const man=new Actor(heroes[id],370,369);man.age=time
  sprite(man,1.4)
  txt(['КЛАССИКА','УЛИЦА','ДИНАСТИЯ'][preview],221,343,23,blue)
  const level=lvl(man.id)
@@ -434,6 +460,13 @@ function draw(){
  txt('◀     '+tracks[song]+'     ▶',480,263,34,gold)
  txt((song+1)+'   /   '+tracks.length,480,328,18);txt('ENTER   •   НАЗАД',480,402,19)
  }
+ if(mode==='terminal'){
+ panel(68,102,824,330,blue)
+ txt('ECHO   /   ЧАСТОТА ПЕРЕДАТЧИКА',480,156,27,blue)
+ txt(code.padEnd(3,'_').split('').join('  '),480,232,42,gold)
+ for(let i=0;i<10;i++){panel(i*96+5,269,86,80);txt(String(i),48+i*96,320,26)}
+ txt('Код FM без точки    •    ESC  /  ВЫХОД',480,393,18)
+ }
  if(mode==='shop'){
  panel(208,93,544,358,pink)
  txt('ЛАВКА ЛИ   ◆ '+profile.coins,480,159,31,gold)
@@ -444,7 +477,7 @@ function draw(){
  }
  if(mode==='pause')txt('F  •  АВТОМАТЫ',480,515,18,blue)
  if(mode==='menu'){
- txt('P  •  FM 94.0',114,47,19,blue)
+ txt('P  •  FM 94.0',114,47,19,blue);txt('U  •  БОЙЦОВСКИЙ КЛУБ',129,102,16,gold)
  txt('T  •  РАЙОН',190,427,18,blue)
  txt('◆ '+profile.coins+'   ★ '+(profile.awards.toString(2).split('1').length-1),754,427,16,gold)
  txt('V  •  КОСТЮМЫ',762,471,18,blue);txt('F  •  АВТОМАТЫ',190,471,18,blue)
@@ -467,7 +500,7 @@ function draw(){
  if(mode==='settings'){
  txt('H  •  '+levels[profile.difficulty],317,54,20,gold)
  txt('Q  •  '+qualities[profile.quality],644,54,20,blue)
- txt('E    Экспорт',318,518,19);txt('I    Импорт',639,518,19)
+ txt('E    Экспорт',278,518,19);txt('N  Фон  '+profile.ambience,480,518,19,blue);txt('I    Импорт',684,518,19)
  }
  if(mode==='map'||mode==='controls')extraUI();if(mode==='settings'||mode==='pause'){
  panel(210,74,540,415);txt(mode==='pause'?'ПАУЗА':'НАСТРОЙКИ',480,140,38,gold)
@@ -489,36 +522,8 @@ music(()=>mode==='radio'?song:mode==='shop'?21:mode==='arcade'?9+cabinet:mode===
  ()=>mode!=='play'?0:!stage.enemies.length?-1:Math.max(...stage.players.map(p=>p.combo),stage.phase===3?8:0),()=>stage.beat)
 let last=0
 function loop(now:number){if(now-last>100)last=now-17;while(now-last>=1000/60){tick();last+=1000/60}draw();requestAnimationFrame(loop)}
-Promise.all([...images,...art,...fighters].map(a=>a.decode())).then(()=>requestAnimationFrame(loop))
+Promise.all([...images.filter(Boolean),...art,...fighters].map(a=>a.decode())).then(()=>requestAnimationFrame(loop))
 if(location.search==='?qa')Object.assign(window,{read:()=>({arc,cabinet,profile,mode,time,stage,id,duo,id2,picking2,sx,sy,sound:soundState(),xp,config,loaded:images.every(a=>a.naturalWidth)})})
-function scenery(underground:boolean,n:number,hx:number){
- if(underground){
- c.drawImage(images[23],0,0,960,540)
- let pos=(time*4)%2350-500
- for(let j=0;j<3;j++)c.drawImage(images[24],pos-500*j,106,500,208)
- for(let x of [35,837]){
- box(x,0,45,348);box(x+7,0,4,348,'#514c75');box(x+35,0,3,348,'#664264')
- for(let y=145;y<319;y+=21)box(x+12,y,21,6,gold)
- }
- panel(306,102,345,44,gold);txt('09    •    '+['NORTH','CENTRAL','DEPOT','TERMINUS'][stage.wave],480,133,24,gold)
- }else{
- c.drawImage(images[13+n],-150-(mode==='play'?hx*.04:Math.sin(time/130)*50),0,1280,540)
- c.drawImage(images[16+n],0,0,960,540)
- let x=(time*4)%1750-280
- c.save();c.globalAlpha=.72
- for(let i=0;i<3;i++){let p=new Actor([1,4,6][i],(time*.55+i*347)%1100-80,365);p.move=1;sprite(p,.48)}
- c.drawImage(images[25],x,291,245,92)
- c.globalAlpha=.2;c.translate(x,414);c.scale(1,-.38);c.drawImage(images[25],0,0,245,92);c.restore()
- box(266,225,19,57);for(let l=0;l<3;l++)circle(275,237+16*l,6,Math.floor(time/115)%3===l?[pink,gold,blue][l]:'#272536')
- for(let j=0;j<20;j++){let i=(j*31+Math.floor(time/90))%21;box(263+i*14,289-j%6*16,6,5,'#ffdea074')}
- if(time%157<8)box(0,181,232,69,'#ff289644')
- for(let i=0;i<[60,155,240][profile.quality];i++)box((i*73+960-time*2%960)%960,(i*193+time*8)%540,1,11,'#ccddff60')
- }
- for(let i=0;i<[10,38,64][profile.quality];i++){
- let t=(time+i*17)%123
- circle((i%2?804:208)+18*Math.sin(t*.04+i),386-t*.87,5+t/5,'rgba(188,214,255,'+(.065*(1-t/123))+')')
- }
-}
 function padView(){
  c.save();c.globalAlpha=config.opacity
  const r=config.size
@@ -563,7 +568,7 @@ function extraUI(){
 }
 
 function club(g:Stage){
- c.drawImage(asset('club'+g.wave),0,0,960,540)
+ if(!downtown(c,g,time,images[24],profile.quality))avenue(c,g.camera,time)
  if(g.wave===0)c.drawImage(images[25],98,279,245,92)
  if(g.wave===2||g.wave===4){
  c.save();c.globalAlpha=.44;for(let i=0;i<13;i++){
@@ -575,9 +580,11 @@ function club(g:Stage){
  c.save();c.globalAlpha=.16+.18*(1-g.beat%30/30)
  for(let i=0;i<5;i++){c.fillStyle=i%2?blue:pink;c.beginPath();c.moveTo(i*235,70);let x=i*235+Math.sin(g.beat/44+i)*243;c.lineTo(x,358);c.lineTo(x+95,358);c.fill()}
  c.restore()
+}
+function warning(g:Stage){
  if(g.danger){
  const top=g.lane-g.laneRadius,h=g.laneRadius*2
- box(0,top,960,h,g.danger<10?'#ff174c99':'#ff175551')
+ box(-view.margin,top,960+view.margin*2,h,g.danger<10?'#ff174c99':'#ff175551')
  for(const y of [top,top+h-3]){
  box(0,y,960,3,pink)
  for(let x=-32+g.beat*3%32;x<960;x+=32)box(x,y,16,3,gold)
@@ -586,8 +593,3 @@ function club(g:Stage){
  }
 }
 
-function lanterns(g:Stage){
- c.drawImage(asset('jade'+(g.wave===3&&!g.roof?5:g.wave)),0,0,960,540)
- for(let i=0;i<125;i++)box((i*73+960-time*3%960)%960,(i*193+time*8)%540,1,14,'#e6dbff6b')
- for(let i=0;i<24;i++)circle((i%2?744:121)+Math.sin(i+time*.03)*25,342-(time+13*i)%107,10+(time+13*i)%18,'#ffdedb0e')
-}

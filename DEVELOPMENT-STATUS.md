@@ -76,3 +76,7 @@ From 3a3ab52, six sequential campaign districts, nine market encounters, Misty's
 ## Display and input pass
 
 Classic preserves the original 960×540 framing. Z cycles modes in menu/pause. Widescreen adds lateral fighting room in 16:9. F11 requests browser fullscreen and adjusts the canvas width in landscape. The home-screen manifest requests standalone mode, which does not guarantee hiding system UI. Settings → controller → R edits the six buttons and stick. npm test passed locally, plus display-test.mjs in Chromium and WebKit (844×390 and rotated window, not hardware). No physical device testing.
+
+## Cinematic district and costume pass
+
+[CI 50586227329](https://github.com/shzapas/midnight-riot-1994/actions/runs/50586227329) passed at 3875c6a for 60 solo and 120 pair district clears. Matrix tests use real inputs and an unlocked profile fixture for GHOST only. street-test covers unlocking. After the viewport changes, Misty again finished all six areas in Chromium and WebKit. New original station, garage, tower, metro and club plates, short camera dissolves, optional ECHO frequency terminal (E after server-room combat), separate N ambience setting. Street and Dynasty sheets each cover all five heroes in six poses. U opens the underground club. No publication. Final candidate still needs richer animation, costume-specific portraits, living shops, explorable doorways and routes, audio mastering, physical phone checks and full visual/performance review.

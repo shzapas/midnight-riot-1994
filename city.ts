@@ -67,3 +67,18 @@ export function villain(c:CanvasRenderingContext2D,a:Actor){
  c.drawImage(atlas,X[col],Y[row],w,h,-w*.245,-h*.49,w*.49,h*.49);c.restore()
  return true
 }
+
+export function downtown(c:CanvasRenderingContext2D,g:Stage,t:number,train:HTMLImageElement,quality:number){
+ const image=sheet(4)
+ if(!image.naturalWidth)return false
+ const n=g.metro?3+Math.min(g.wave,2):g.district===2?6+[0,1,2,1,2][g.wave]:g.wave-1
+ const dx=Math.round((480-g.camera)*.045)
+ c.drawImage(image,3+(n%3)*557,3+Math.floor(n/3)*313,550,306,dx-36,-36,1032,576)
+ if(n===4){
+ const pos=t*5%2900-550
+ for(let j=0;j<3;j++)c.drawImage(train,pos-493*j,177,496,149)
+ c.drawImage(image,830,316,30,219,dx+472, -36,56,412)
+ }
+ if(n<3&&quality)weather(c,t)
+ return true
+}

@@ -12,7 +12,17 @@ export function unlock(){
  for(let i=1;i<a.length;i++)a[i]=Math.random()*2-1
  let src=ctx.createBufferSource(),g=ctx.createGain(),f=ctx.createBiquadFilter()
  src.buffer=noise;src.loop=true;f.frequency.value=880;src.connect(f).connect(g).connect(ctx.destination);g.gain.value=.012;src.start()
- setInterval(()=>{g.gain.value=.003*volume[1];f.frequency.value=desired()===2?280:900+Math.sin(ctx.currentTime)*240},200)
+ setInterval(()=>{const id=desired(),t=ctx.currentTime
+ g.gain.setTargetAtTime(.003*profile.ambience,t,.16)
+ const hz=id===2?280:[14,15].includes(id)?380+170*Math.sin(t*.53):[16,17].includes(id)?165:900+Math.sin(t)*240
+ f.frequency.setTargetAtTime(hz,t,.16)
+ if(profile.ambience&&Math.random()<.06&&[20,21,14,15,16,17].includes(id)){
+ const o=ctx.createOscillator(),env=ctx.createGain()
+ o.frequency.value=id>=20?1490+Math.random()*800:id<16?96:740
+ env.gain.value=.003*profile.ambience
+ env.gain.exponentialRampToValueAtTime(.00001,t+(id<16?2:.32))
+ o.connect(env).connect(ctx.destination);o.start();o.stop(t+2)
+ }},200)
  }
  if(ctx.state!=='running')void ctx.resume()
 }

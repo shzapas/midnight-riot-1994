@@ -1,0 +1,18 @@
+[
+  [ [ 'first-paint', 140 ], [ 'first-contentful-paint', 1316 ] ],
+  927757,
+  0
+]
+chromium solo { fps: 58.69, p95: 16.799999999999727, heap: 55017481, hits: [ 6 ] }
+[
+  [ [ 'first-paint', 260 ], [ 'first-contentful-paint', 728 ] ],
+  927757,
+  0
+]
+chromium coop { fps: 58.9, p95: 16.799999999999272, heap: 55800840, hits: [ 5, 5 ] }
+[
+  [ [ 'first-paint', 196 ], [ 'first-contentful-paint', 880 ] ],
+  927757,
+  0
+]
+chromium landscape { fps: 56.95, p95: 16.800000000000182, heap: 55977251, hits: [ 6 ] }
